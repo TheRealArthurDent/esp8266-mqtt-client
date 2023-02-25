@@ -1,8 +1,9 @@
 name: CPP Lint
 
 on: 
-  push:
   pull_request:
+    branches-ignore:
+      - main
 
 jobs:
   cpp-lint:
