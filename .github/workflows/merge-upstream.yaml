@@ -99,7 +99,7 @@ jobs:
               echo "> [!WARNING]"
               echo "> The merge had conflicts. The merge commit contains conflict markers in:"
               echo
-              echo "${CONFLICTS}" | sed 's/^/- `/; s/$/`/'
+              while IFS= read -r file; do echo "- \`${file}\`"; done <<< "${CONFLICTS}"
               echo
               echo "Suggested prompt to have Claude resolve them:"
               echo
@@ -107,7 +107,7 @@ jobs:
               echo "Resolve the merge conflicts in pull request #PR_NUMBER of ${GITHUB_REPOSITORY}"
               echo "(branch \`merge-upstream\`, a merge of \`main\` of ${UPSTREAM_REPO})."
               echo "The merge commit contains conflict markers in these files:"
-              echo "${CONFLICTS}" | sed 's/^/- /'
+              while IFS= read -r file; do echo "- ${file}"; done <<< "${CONFLICTS}"
               echo "Keep this repository's own changes (the OTA functionality) and take"
               echo "upstream's changes everywhere else. Remove all conflict markers, make sure"
               echo "the build and the CI checks pass, and push the result to \`merge-upstream\`."
