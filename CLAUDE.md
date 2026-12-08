@@ -5,9 +5,10 @@ A small firmware project, based on
 (the "upstream"), that makes an ESP8266 (NodeMCU v2) a participant in a WiFi
 network and lets it be updated over the air. It connects, keeps the
 connection, and informs registered `WifiDependent`s when the connection is
-established or lost; its only dependent, `OtaHandler`, starts
+established or lost; its only dependent, `OtaHandler`, only records that in
+its callbacks, and `loop()` calls its `handleUpload()`, which starts
 [ArduinoOTA](https://github.com/esp8266/Arduino/tree/master/libraries/ArduinoOTA)
-once connected, and `loop()` hands uploads to it. The LEDs show the state (ESP
+once connected and hands uploads to it. The LEDs show the state (ESP
 LED flashes while connecting, node LED blinks once connected). Built with
 PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
@@ -15,9 +16,11 @@ PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
 This repo is a copy of upstream plus the OTA functionality. Almost everything
 (tooling, CI, guardrails, skills, most of `src/` and `include/`) comes from
-upstream and is changed there, not here. Open work: #139 moves the ArduinoOTA
-setup out of the WiFi callback. Check open issues before changing an affected
-area, and reference them in commits.
+upstream and is changed there, not here. `loop()` blocks for a whole 5 s LED
+cycle, so `ArduinoOTA.handle()` runs only once per cycle; upstream's #190
+makes `loop()` non-blocking, and this repo gets that with an upstream merge.
+Check open issues before changing an affected area, and reference them in
+commits.
 
 ## Upstream merges
 
@@ -39,8 +42,10 @@ with their markers. When resolving such a PR:
     settings
   - `secrets.ini.template`: `ota_ip`, `ota_port`, `ota_password`
   - `include/debug.h`: `DEBUG_PRINTF`
-  - `test-sil/run.sh`: the `SECRET_OTA_*` flags and the `OtaHandler` log
-    lines the scenarios expect
+  - `test-sil/run.sh`: the `SECRET_OTA_*` flags, the `OtaHandler` log
+    lines the scenarios expect, the 6 s run time of `wifi_events` and
+    `repeated_disconnects` (`ArduinoOTA ready.` only shows at the end of the
+    first LED cycle), the `expect_before` helper and the `ota_*` scenarios
   - `.gitignore`, `scripts/migrate_to_ino.sh`, `compile-sketch.yaml`: the
     sketch folder is `esp8266-ota-capable/`
   - `README.md`, `docs/`, the `.code-workspace` file, `merge-upstream.yaml`,
@@ -250,7 +255,8 @@ there with every change to `guard.sh`.
 - Objects handed to callbacks or singletons must outlive them, like the
   `OtaHandler` singleton that `WifiConnection` keeps.
 - `WifiDependent` callbacks run in the SDK's system context and must return
-  quickly; `OtaHandler` still calls `ArduinoOTA.begin()` there (#139).
+  quickly: `OtaHandler` only sets a flag there, and `handleUpload()` in
+  `loop()` starts ArduinoOTA, once, since it survives reconnects (#139).
 
 ## Working with the user
 
