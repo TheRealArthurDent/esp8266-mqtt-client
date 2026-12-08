@@ -2,35 +2,53 @@
 #include "debug.h"
 #include "ArduinoOTA.h"
 
-/********************************************************
- * Yes! You are absolutely right! This is ugly as ****. *
- * But who cares as long as it works, right?            *
- ********************************************************/
-
-/**
- * This method will be called by \c WiFiConnection once a network connection
- * has been established. It will then start-up ArduinoOTA and let it listen
- * for uploads on the port specified by \c SECRET_OTA_PORT.
- */
 // cppcheck-suppress unusedFunction
 void OtaHandler::onWifiConnectionEstablished()
 {
+  wifi_connected = true;
   DEBUG_PRINTLN("OtaHandler connected!");
+}
 
+// cppcheck-suppress unusedFunction
+void OtaHandler::onWifiConnectionLost()
+{
+  wifi_connected = false;
+  DEBUG_PRINTLN("OtaHandler disconnected.");
+}
+
+// cppcheck-suppress unusedFunction
+void OtaHandler::handleUpload()
+{
+  if (!wifi_connected)
+  {
+    return;
+  }
+
+  // ArduinoOTA.begin() runs only once: its UDP listener is bound to any
+  // address and mDNS follows the network on its own, so both survive a
+  // reconnect.
+  if (!ota_started)
+  {
+    startOta();
+    ota_started = true;
+  }
+
+  ArduinoOTA.handle();
+}
+
+void OtaHandler::startOta()
+{
   ArduinoOTA.setPassword(SECRET_OTA_PASSWORD);
   ArduinoOTA.setPort(SECRET_OTA_PORT);
 
   ArduinoOTA.onStart([]()
                      {
-    String type;
-    if (ArduinoOTA.getCommand() == U_FLASH) {
-      type = "sketch";
-    } else {  // U_FS
-      type = "filesystem";
-    }
-
     // NOTE: if updating FS this would be the place to unmount FS using FS.end()
-    DEBUG_PRINTLN("Start updating " + type); });
+    if (ArduinoOTA.getCommand() == U_FLASH) {
+      DEBUG_PRINTLN("Start updating sketch");
+    } else {  // U_FS
+      DEBUG_PRINTLN("Start updating filesystem");
+    } });
   ArduinoOTA.onEnd([]()
                    { DEBUG_PRINTLN("\nEnd"); });
   ArduinoOTA.onProgress([](unsigned int progress, unsigned int total)
@@ -50,23 +68,6 @@ void OtaHandler::onWifiConnectionEstablished()
       DEBUG_PRINTLN("End Failed");
     } });
   ArduinoOTA.begin();
-  ready = true;
 
   DEBUG_PRINTLN("ArduinoOTA ready.");
-}
-
-/**
- * Simply forwards uploads to ArduinoOTA.
- */
-void OtaHandler::handleUpload()
-{
-  if (ready)
-  {
-    DEBUG_PRINTLN("handleUpload");
-    ArduinoOTA.handle();
-  }
-  else
-  {
-    DEBUG_PRINTLN("OtaHandler is not yet ready to accept uploads.");
-  }
 }
