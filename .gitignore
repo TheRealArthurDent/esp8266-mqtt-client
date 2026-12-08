@@ -15,14 +15,10 @@ secrets.ini
 *secrets.h
 
 # Arduino IDE compatibility
-<<<<<<< HEAD
 esp8266-ota-capable/
-=======
-esp8266-wifi-participant/
 
 # Claude Code personal settings
 .claude/settings.local.json
 
 # Doxygen output, see docs/Doxygen
 docs/generated/
->>>>>>> upstream/main

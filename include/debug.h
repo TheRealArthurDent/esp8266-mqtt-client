@@ -18,7 +18,7 @@
 #else
 #define DEBUG_PRINT(x)
 #define DEBUG_PRINTLN(x)
-#define DEBUG_PRINTF(x, y)
+#define DEBUG_PRINTF(x, ...)
 #endif
 
 /**
@@ -29,6 +29,12 @@
 /**
  * \def DEBUG_PRINTLN(x)
  * \brief Prints \p x and a line break to \c Serial if \c DEBUG is defined.
+ */
+
+/**
+ * \def DEBUG_PRINTF(x, ...)
+ * \brief Prints the \c printf format string \p x, filled in with the further
+ * arguments, to \c Serial if \c DEBUG is defined.
  */
 
 /**

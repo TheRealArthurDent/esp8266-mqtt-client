@@ -59,6 +59,7 @@ build()
   # glibc 2.38 and later ship strlcpy/strlcat, the emulation's own copies clash.
   local cflags="-I${repo}/include -DDEBUG -DMONITOR_SPEED=115200"
   cflags+=" -DSECRET_HOSTNAME=\\\"emulated-host\\\" -DSECRET_WIFI_SSID=\\\"emulated-ssid\\\" -DSECRET_WIFI_PASS=\\\"emulated-pass\\\""
+  cflags+=" -DSECRET_OTA_PORT=8266 -DSECRET_OTA_PASSWORD=\\\"emulated-ota-pass\\\""
   cflags+=" -fsanitize=address -fno-omit-frame-pointer"
   if printf '#include <cstring>\nint main(){char a[4]{}; return strlcpy(a, "x", sizeof(a)) + strlcat(a, "y", sizeof(a));}\n' |
     g++ -x c++ - -o /dev/null 2>/dev/null; then
@@ -151,6 +152,8 @@ scenario_boots()
   expect_line "Debugging initialized."
   expect_line "Connecting to emulated-ssid"
   expect_line "Loop ended at:"
+  # loop() hands uploads to ArduinoOTA once the WiFi is up.
+  expect_line "handleUpload"
 }
 
 scenario_waits_for_wifi()
@@ -176,8 +179,9 @@ scenario_wifi_events()
   # localIP() is the host's own address in the emulation.
   expect_line "IP address: " 2
   expect_line "Disconnected from WiFi" 1
-  expect_line "DummyWifiDependent connected!" 4
-  expect_line "DummyWifiDependent disconnected!" 2
+  # OtaHandler is the only dependent; it logs connections, not losses.
+  expect_line "OtaHandler connected!" 2
+  expect_line "ArduinoOTA ready." 2
 }
 
 scenario_fails_to_connect()
@@ -189,8 +193,7 @@ scenario_fails_to_connect()
   expect_line "Disconnected from WiFi" 2
   # The SSID is printed when connecting and once connected, not per attempt.
   expect_line "emulated-ssid" 2
-  expect_line "DummyWifiDependent disconnected!" 0
-  expect_line "DummyWifiDependent connected!" 2
+  expect_line "OtaHandler connected!" 1
 }
 
 scenario_repeated_disconnects()
@@ -200,9 +203,8 @@ scenario_repeated_disconnects()
   run_firmware repeated_disconnects 4 "got_ip@500,disconnected@1000,disconnected@1500,disconnected@2000,got_ip@2500"
   expect_running
   expect_line "Disconnected from WiFi" 3
-  # One notification per dependent and transition.
-  expect_line "DummyWifiDependent disconnected!" 2
-  expect_line "DummyWifiDependent connected!" 4
+  # One notification per transition to connected.
+  expect_line "OtaHandler connected!" 2
 }
 
 all_scenarios=(boots waits_for_wifi wifi_events fails_to_connect repeated_disconnects)
