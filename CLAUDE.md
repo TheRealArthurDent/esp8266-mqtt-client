@@ -1,23 +1,53 @@
-# esp8266-wifi-participant – WiFi participant for the ESP8266
+# esp8266-ota-capable – an ESP8266 WiFi participant with OTA updates
 
-A small firmware project that makes an ESP8266 (NodeMCU v2) a participant in a
-WiFi network: it connects, keeps the connection, and informs registered
-`WifiDependent`s when the connection is established or lost. The LEDs show the
-state (ESP LED flashes while connecting, node LED blinks once connected). Built
-with PlatformIO and the Arduino framework, and kept buildable in the Arduino
-IDE.
+A small firmware project, based on
+[esp8266-wifi-participant](https://github.com/TheRealArthurDent/esp8266-wifi-participant)
+(the "upstream"), that makes an ESP8266 (NodeMCU v2) a participant in a WiFi
+network and lets it be updated over the air. It connects, keeps the
+connection, and informs registered `WifiDependent`s when the connection is
+established or lost; its only dependent, `OtaHandler`, starts
+[ArduinoOTA](https://github.com/esp8266/Arduino/tree/master/libraries/ArduinoOTA)
+once connected, and `loop()` hands uploads to it. The LEDs show the state (ESP
+LED flashes while connecting, node LED blinks once connected). Built with
+PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
 ## State of the repo
 
-`main` is a skeleton: the WiFi controller, the `Metronome` loop helper (with
-unit tests) and two `DummyWifiDependent`s. Work that hasn't landed yet lives in
-old open PRs, all conflicting with or lagging behind `main`:
+This repo is a copy of upstream plus the OTA functionality. Almost everything
+(tooling, CI, guardrails, skills, most of `src/` and `include/`) comes from
+upstream and is changed there, not here. Open work: #139 moves the ArduinoOTA
+setup out of the WiFi callback. Check open issues before changing an affected
+area, and reference them in commits.
 
-- #29 "Main app" and #31 "Alerting" – an `App` class behind an `ArduinoCallable`
-  wrapper, and an `Alert`/`MasterCaution` system.
+## Upstream merges
 
-Onboarding Claude to this repo is tracked in #137 and its sub-issues. Check open
-issues before changing an affected area, and reference them in commits.
+The `Merge upstream` workflow (`.github/workflows/merge-upstream.yaml`) runs
+daily, merges upstream's `main` into the `merge-upstream` branch and opens a
+PR, even when the merge conflicts; the conflicting files are then committed
+with their markers. When resolving such a PR:
+
+- Keep this repo's own changes, take upstream's everywhere else.
+- Push a fix commit on top of the merge to `merge-upstream`; never rebase or
+  force-push it.
+- This repo's own changes, where conflicts show up:
+  - `src/ota-handler.cpp`, `include/ota-handler.hpp`, and `main.cpp`
+    registering `OtaHandler` and calling its `handleUpload()` in `loop()`
+  - `DummyWifiDependent` is deleted here, with its unit test suite and its
+    `build_src_filter` entry; upstream changes to it come back as
+    modify/delete conflicts, resolve them by deleting again
+  - `platformio.ini`: the `SECRET_OTA_*` build flags and the espota upload
+    settings
+  - `secrets.ini.template`: `ota_ip`, `ota_port`, `ota_password`
+  - `include/debug.h`: `DEBUG_PRINTF`
+  - `test-sil/run.sh`: the `SECRET_OTA_*` flags and the `OtaHandler` log
+    lines the scenarios expect
+  - `.gitignore`, `scripts/migrate_to_ino.sh`, `compile-sketch.yaml`: the
+    sketch folder is `esp8266-ota-capable/`
+  - `README.md`, `docs/`, the `.code-workspace` file, `merge-upstream.yaml`,
+    and this `CLAUDE.md`
+- Upstream changes can break the OTA code without a conflict (a SIL scenario
+  that expects the dummies' output, a stricter Doxygen or clang-tidy config),
+  so run the commands below before pushing.
 
 ## Layout
 
@@ -36,7 +66,9 @@ issues before changing an affected area, and reference them in commits.
 - `scripts/flash.sh` – flashes the board with the real credentials from
   outside the repo, see Secrets; only the user runs it
 - `scripts/rulesets.sh` – exports, diffs and applies the repository rulesets
-  kept in `.github/rulesets/` (needs `gh` as a repo admin, so the user runs it)
+  kept in `.github/rulesets/` (needs `gh` as a repo admin, so the user runs it;
+  it defaults to upstream, so run it with
+  `REPO=TheRealArthurDent/esp8266-ota-capable` for this repo)
 - `docs/` – Doxygen config; the docs are published to GitHub Pages
 - `.github/workflows/` – CI (see below)
 
@@ -58,18 +90,21 @@ user explicitly asks.
 
 ## Secrets
 
-`secrets.ini` holds the hostname, WiFi SSID and WiFi password. `platformio.ini`
-includes it and passes the values as `SECRET_HOSTNAME`, `SECRET_WIFI_SSID` and
-`SECRET_WIFI_PASS` build flags. Create it from `secrets.ini.template` (CI does
-exactly that, with dummy values). `secrets.ini` is gitignored: never commit it,
-never print or read its values, and never put real credentials anywhere else in
-the repo.
+`secrets.ini` holds the hostname, WiFi SSID and WiFi password, and the OTA
+settings: the board's IP address, port and password. `platformio.ini` includes
+it and passes the values as `SECRET_HOSTNAME`, `SECRET_WIFI_SSID`,
+`SECRET_WIFI_PASS`, `SECRET_OTA_PORT` and `SECRET_OTA_PASSWORD` build flags;
+the board envs upload with `espota` to `ota_ip`, not over USB. Create it from
+`secrets.ini.template` (CI does exactly that, with dummy values). `secrets.ini`
+is gitignored: never commit it, never print or read its values, and never put
+real credentials anywhere else in the repo.
 
 The real values belong in `~/.config/esp8266-wifi-participant/secrets.ini`,
 outside the repo. `scripts/flash.sh` (run by the user) passes that file as
 `ESP8266_REAL_CONFIG`, which `extra_configs` reads after `secrets.ini`, and
-builds into `~/.cache/esp8266-wifi-participant/build`. Never read those
-folders, never set `ESP8266_REAL_CONFIG`; on the user's machine an OS-level
+builds into `~/.cache/esp8266-wifi-participant/build`. These paths still
+carry upstream's name, because the scripts come from upstream. Never read
+those folders, never set `ESP8266_REAL_CONFIG`; on the user's machine an OS-level
 sandbox may block them anyway (README, "Keeping the WiFi credentials away
 from Claude").
 
@@ -114,7 +149,7 @@ suppression check, the `guard.sh` tests).
 
 - Commit messages: [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, `build:`,
-  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #138`).
+  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #139`).
 - Work on feature branches; `main` is the default branch and the
   `no-commit-to-branch` pre-commit hook blocks commits to it.
 - C++ formatting follows `.clang-format` (Allman braces, 2-space indent, no
@@ -213,7 +248,9 @@ there with every change to `guard.sh`.
 - Heap is small and fragments easily; avoid repeated `new`/`String` churn in
   `loop()`.
 - Objects handed to callbacks or singletons must outlive them, like the
-  static `DummyWifiDependent`s in `main.cpp` that `WifiConnection` keeps.
+  `OtaHandler` singleton that `WifiConnection` keeps.
+- `WifiDependent` callbacks run in the SDK's system context and must return
+  quickly; `OtaHandler` still calls `ArduinoOTA.begin()` there (#139).
 
 ## Working with the user
 
