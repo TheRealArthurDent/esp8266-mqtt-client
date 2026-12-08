@@ -1,8 +1,9 @@
 name: Merge upstream
 
 on:
-  repository_dispatch:
-    types: push_main
+  schedule:
+    # Daily at 03:17 UTC; off the full hour, when GitHub delays scheduled runs most
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 jobs:
