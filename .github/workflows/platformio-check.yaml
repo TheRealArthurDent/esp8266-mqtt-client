@@ -13,19 +13,20 @@ env:
 
 jobs:
   build:
-
+    name: PlatformIO Check
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
 
       - name: Copy secrets template
+        shell: bash
         run: |
           cp secrets.ini.template secrets.ini
 
       - name: Set up Python
-        uses: actions/setup-python@v6.3.0
+        uses: actions/setup-python@v7.1.0
         with:
           python-version-file: '.python-version'
 
@@ -33,14 +34,13 @@ jobs:
         id: cache-keys
         shell: bash
         run: |
-          #!/bin/bash
           hash=${{ hashFiles('**/requirements.txt') }}
           echo "pip=${{ runner.os }}-pip-$hash" >> "$GITHUB_OUTPUT"
           echo "platformio=${{ runner.os }}-platformio-$hash" >> "$GITHUB_OUTPUT"
 
       - name: Restore Cache PIP
         id: cache-restore-pip
-        uses: actions/cache/restore@v5.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: |
             ${{ env.PIP_CACHE_FOLDER }}
@@ -48,7 +48,7 @@ jobs:
 
       - name: Restore Cache PlatformIO
         id: cache-restore-platformio
-        uses: actions/cache/restore@v5.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: |
             ${{ env.PLATFORMIO_CACHE_FOLDER }}
@@ -58,7 +58,6 @@ jobs:
         id: cache-sizes
         shell: bash
         run: |
-          #!/bin/bash
           cacheSizePip=0
           if [ -d ${{ env.PIP_CACHE_FOLDER }} ]; then
             cacheSizePip=$(du -s ${{ env.PIP_CACHE_FOLDER }} | awk '{print $1}')
@@ -74,20 +73,17 @@ jobs:
       - name: Install PlatformIO
         shell: bash
         run: |
-          #!/bin/bash
           pip install -r requirements.txt
 
       - name: Check PlatformIO
         shell: bash
         run: |
-          #!/bin/bash
           pio check -e nodemcuv2_DEBUG
 
       - name: Determine Cache Update
         id: cache-updates
         shell: bash
         run: |
-          #!/bin/bash
           cacheSizePip=0
           if [ -d ${{ env.PIP_CACHE_FOLDER }} ]; then
             cacheSizePip=$(du -s ${{ env.PIP_CACHE_FOLDER }} | awk '{print $1}')
@@ -115,6 +111,7 @@ jobs:
       - name: Delete Previous Cache Pip
         if: ${{ (steps.cache-restore-pip.outputs.cache-hit == 'true') && (steps.cache-updates.outputs.pip == 'true') }}
         continue-on-error: true
+        shell: bash
         run: |
           gh extension install actions/gh-actions-cache
           gh actions-cache delete "${{ steps.cache-keys.outputs.pip }}" --confirm
@@ -124,6 +121,7 @@ jobs:
       - name: Delete Previous Cache Platformio
         if: ${{ (steps.cache-restore-platformio.outputs.cache-hit == 'true') && (steps.cache-updates.outputs.platformio == 'true') }}
         continue-on-error: true
+        shell: bash
         run: |
           gh extension install actions/gh-actions-cache
           gh actions-cache delete "${{ steps.cache-keys.outputs.platformio }}" --confirm
@@ -132,7 +130,7 @@ jobs:
 
       - name: Save Cache Pip
         if: ${{ steps.cache-updates.outputs.pip == 'true' }}
-        uses: actions/cache/save@v5.1.0
+        uses: actions/cache/save@v6.1.0
         with:
           path: |
             ${{ env.PIP_CACHE_FOLDER }}
@@ -140,7 +138,7 @@ jobs:
 
       - name: Save Cache Platformio
         if: ${{ steps.cache-updates.outputs.platformio  == 'true' }}
-        uses: actions/cache/save@v5.1.0
+        uses: actions/cache/save@v6.1.0
         with:
           path: |
             ${{ env.PLATFORMIO_CACHE_FOLDER }}

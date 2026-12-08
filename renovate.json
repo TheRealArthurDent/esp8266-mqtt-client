@@ -1,18 +1,55 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "PlatformIO platforms and libraries in platformio.ini, each annotated with a `; renovate:` comment. Renovate has no PlatformIO manager.",
+      "extractVersionTemplate": "^v?(?<version>.+)$",
+      "managerFilePatterns": [
+        "/(^|/)platformio\\.ini$/"
+      ],
+      "matchStrings": [
+        "; renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[^\\n@]+@(?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "The ESP8266 Arduino core that the compile-sketch workflow installs.",
+      "extractVersionTemplate": "^v?(?<version>.+)$",
+      "managerFilePatterns": [
+        "/(^|/)\\.github/workflows/compile-sketch\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*version: (?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "The ESP8266 Arduino core that the software-in-the-loop (SIL) tests in test-sil/run.sh build against.",
+      "extractVersionTemplate": "^v?(?<version>.+)$",
+      "managerFilePatterns": [
+        "/(^|/)test-sil/run\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nCORE_VERSION=(?<currentValue>\\S+)"
+      ]
+    }
+  ],
   "packageRules": [
     {
       "addLabels": [
         "auto-merge"
       ],
       "automerge": true,
-      "automergeType": "branch",
-      "description": "Auto merge all minor and patch updates to github-actions, pip_requirements and pyenv. Do it without a PR to reduce noise.",
+      "description": "Automerge minor, patch, pin and digest updates to github-actions, pip_requirements and pyenv, except PlatformIO, which changes the firmware toolchain. main requires a review, so Renovate opens a PR, the renovate-approve workflow approves it (it carries the auto-merge label) and GitHub's auto-merge, which Renovate enables on the PR, merges it once the required checks are green (#141).",
       "groupName": "auto merge",
       "matchManagers": [
         "github-actions",
         "pip_requirements",
         "pyenv"
+      ],
+      "matchPackageNames": [
+        "!platformio"
       ],
       "matchUpdateTypes": [
         "minor",
@@ -23,9 +60,7 @@
     },
     {
       "automerge": false,
-      "commitMessagePrefix": "[MAJOR] ",
       "description": "Create PRs for major changes to github-actions, pip_requirements and pyenv.",
-      "groupName": "MAJOR",
       "matchManagers": [
         "github-actions",
         "pip_requirements",
@@ -40,14 +75,13 @@
         "auto-merge"
       ],
       "automerge": true,
-      "automergeType": "branch",
-      "description": "Auto merge all minor and patch updates to pre-commit actions. Do it without a PR to reduce noise.",
+      "description": "Automerge minor, patch, pin and digest updates to pre-commit hooks, the same way as above.",
       "groupName": "pre-commit",
       "matchDatasources": [
         "github-releases"
       ],
       "matchManagers": [
-        "regex"
+        "custom.regex"
       ],
       "matchUpdateTypes": [
         "minor",
@@ -61,14 +95,13 @@
     },
     {
       "automerge": false,
-      "commitMessagePrefix": "[MAJOR] ",
       "description": "Create PRs for major changes to pre-commit actions.",
       "groupName": "pre-commit MAJOR",
       "matchDatasources": [
         "github-releases"
       ],
       "matchManagers": [
-        "regex"
+        "custom.regex"
       ],
       "matchUpdateTypes": [
         "major"
