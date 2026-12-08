@@ -1,16 +1,14 @@
 #include <Arduino.h>
 
-#include "main.hpp"
 #include "led.h"
 #include "debug.h"
 #include "wifi-connection.hpp"
 #include "ota-handler.hpp"
-#include "metronome.hpp"
+#include "led-blinker.hpp"
 
 const int LOOP_DURATION = 5000;
-const int BLINK_INTERVAL = LOOP_DURATION / 2;
 
-Metronome metronome(LOOP_DURATION);
+LedBlinker led_blinker(LOOP_DURATION);
 
 // cppcheck-suppress unusedFunction
 void setup()
@@ -18,32 +16,19 @@ void setup()
 
   initDebugging();
 
-  pinMode(led_built_in_ESP, OUTPUT);
-  pinMode(led_built_in_Node, OUTPUT);
-  digitalWrite(led_built_in_Node, HIGH);
-  digitalWrite(led_built_in_ESP, HIGH);
+  pinMode(LED_BUILT_IN_ESP, OUTPUT);
+  pinMode(LED_BUILT_IN_NODE, OUTPUT);
+  digitalWrite(LED_BUILT_IN_NODE, HIGH);
+  digitalWrite(LED_BUILT_IN_ESP, HIGH);
 
-  std::list<WifiDependent *> deps;
-  deps.push_back(&OtaHandler::getInstance());
-
-  WifiConnection::getInstance().init(deps);
+  // WifiConnection keeps this pointer; the OtaHandler singleton lives as long
+  // as the program does.
+  WifiConnection::getInstance().init({&OtaHandler::getInstance()});
 }
 
 // cppcheck-suppress unusedFunction
 void loop()
 {
-  blinkLed();
+  led_blinker.blink();
   OtaHandler::getInstance().handleUpload();
-}
-
-void blinkLed()
-{
-  digitalWrite(led_built_in_Node, LOW);
-  delay(BLINK_INTERVAL);
-  digitalWrite(led_built_in_Node, HIGH);
-
-  metronome.waitForNextCycle();
-
-  DEBUG_PRINT("Loop ended at: ");
-  DEBUG_PRINTLN(millis());
 }

@@ -17,6 +17,11 @@ class OtaHandler : public WifiDependent
 
   // Singleton "constructor"
 public:
+  /**
+   * \brief Returns the one and only \c OtaHandler.
+   *
+   * \return The singleton instance, created on the first call.
+   */
   static auto getInstance() -> OtaHandler &
   {
     static OtaHandler instance;

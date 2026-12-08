@@ -1,5 +1,6 @@
 # IntelliJ
 .idea/
+*.iml
 
 # Platformio Default
 .pio
@@ -15,3 +16,9 @@ secrets.ini
 
 # Arduino IDE compatibility
 esp8266-ota-capable/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Doxygen output, see docs/Doxygen
+docs/generated/
