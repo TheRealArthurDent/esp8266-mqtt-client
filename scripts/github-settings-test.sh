@@ -26,6 +26,10 @@ setup() {
   echo '{"variables": [{"name": "PR_CREATOR_CLIENT_ID", "value": "Iv1.old"}, {"name": "UNMANAGED", "value": "y"}]}' \
     >"$WORK/api/actions_variables"
 
+  # Actions secrets: names only; one set, one missing.
+  echo '["PR_CREATOR_PRIVATE_KEY", "MISSING_KEY"]' >"$WORK/repo/.github/actions-secrets.json"
+  echo '{"secrets": [{"name": "PR_CREATOR_PRIVATE_KEY"}, {"name": "UNLISTED"}]}' >"$WORK/api/actions_secrets"
+
   # Live state: one ruleset that matches a file by name, the rest missing.
   echo '[{"id": 7, "name": "block-force-push"}]' >"$WORK/api/rulesets"
   cp "$WORK/repo/.github/rulesets/block-force-push.json" "$WORK/api/rulesets_7"
@@ -120,6 +124,8 @@ check "diff shows changed Actions settings" grep -q '^-  "can_approve_pull_reque
 check "diff shows changed Actions variables" grep -q '^-  "PR_CREATOR_CLIENT_ID": "Iv1.old"' <<<"$out"
 check "diff shows missing Actions variables" grep -q '^+  "OTHER": "x"' <<<"$out"
 check "diff ignores variables without an entry" bash -c "! grep -q UNMANAGED <<<'$out'"
+check "diff names a missing secret" grep -q "missing secret MISSING_KEY" <<<"$out"
+check "diff doesn't flag a secret that is set" bash -c "! grep -q 'missing secret PR_CREATOR_PRIVATE_KEY' <<<'$out'"
 check "diff changes nothing on GitHub" not_logged "PATCH repos/Owner/some-repo"
 teardown
 
@@ -132,7 +138,14 @@ cp "$ROOT/.github/actions-settings.json" "$API/workflow"
 cp "$ROOT/.github/pages.json" "$API/pages"
 echo '{"variables": [{"name": "PR_CREATOR_CLIENT_ID", "value": "Iv1.new"}, {"name": "OTHER", "value": "x"}]}' \
   >"$API/actions_variables"
+echo '{"secrets": [{"name": "PR_CREATOR_PRIVATE_KEY"}, {"name": "MISSING_KEY"}]}' >"$API/actions_secrets"
 check "diff is quiet and succeeds when GitHub matches" run diff
+teardown
+
+setup pages
+out="$(run apply 2>&1 || true)"
+check "apply names a missing secret" grep -q "missing secret MISSING_KEY" <<<"$out"
+check "apply never writes a secret" not_logged "PUT repos/Owner/some-repo/actions/secrets/MISSING_KEY"
 teardown
 
 setup

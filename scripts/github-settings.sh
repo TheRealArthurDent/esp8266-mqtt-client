@@ -13,6 +13,10 @@
 #   .github/actions-variables.json Actions variables (`vars.<NAME>`), as
 #                                  {"NAME": "value"}; only for values that
 #                                  aren't secret, secrets stay in the UI
+#   .github/actions-secrets.json   names of the Actions secrets the workflows
+#                                  need, as ["NAME", ...]; diff and apply only
+#                                  check that they are set, values never leave
+#                                  the UI
 #
 #   scripts/github-settings.sh export [--force]  # write the live settings to the files
 #   scripts/github-settings.sh diff              # show how the files differ from GitHub
@@ -36,6 +40,7 @@ SETTINGS_FILE="$ROOT/.github/repo-settings.json"
 ACTIONS_FILE="$ROOT/.github/actions-settings.json"
 PAGES_FILE="$ROOT/.github/pages.json"
 VARIABLES_FILE="$ROOT/.github/actions-variables.json"
+SECRETS_FILE="$ROOT/.github/actions-secrets.json"
 
 origin_repo() {
   git -C "$ROOT" remote get-url origin |
@@ -195,6 +200,21 @@ json_apply() {
 
 JSON_FILES=("$SETTINGS_FILE" "$ACTIONS_FILE" "$PAGES_FILE" "$VARIABLES_FILE")
 
+# --- Actions secrets (checked, never written) ------------------------------
+
+secrets_check() {
+  [[ -e "$SECRETS_FILE" ]] || return 0
+  local live missing=0 name
+  live="$(gh api "repos/$REPO/actions/secrets?per_page=30" --paginate --jq '.secrets[].name')"
+  for name in $(jq -r '.[]' "$SECRETS_FILE"); do
+    if ! grep -qxF "$name" <<<"$live"; then
+      echo "missing secret $name (set it in Settings > Secrets and variables > Actions)"
+      missing=1
+    fi
+  done
+  return "$missing"
+}
+
 # --- commands ---------------------------------------------------------------
 
 cmd_diff() {
@@ -203,6 +223,7 @@ cmd_diff() {
   for file in "${JSON_FILES[@]}"; do
     json_diff "$file" || changed=1
   done
+  secrets_check || changed=1
   [[ "$changed" == 0 ]] && echo "GitHub ($REPO) matches the files"
   return "$changed"
 }
@@ -217,6 +238,7 @@ case "${1:-}" in
     echo "applying to $REPO"
     rulesets_apply
     for file in "${JSON_FILES[@]}"; do json_apply "$file"; done
+    secrets_check
     ;;
   *)
     echo "usage: $0 export [--force] | diff | apply" >&2
