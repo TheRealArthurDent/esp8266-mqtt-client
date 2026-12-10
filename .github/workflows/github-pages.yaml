@@ -43,7 +43,7 @@ jobs:
     permissions:
       pages: write
       id-token: write
-    # One deployment at a time; a newer push waits instead of cancelling a
+    # One deployment at a time; a newer push waits instead of stopping a
     # running deployment.
     concurrency:
       group: pages
