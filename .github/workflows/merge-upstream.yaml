@@ -15,10 +15,12 @@ jobs:
     steps:
       - name: Generate token
         id: generate-token
-        uses: tibdex/github-app-token@v2.1.0
+        uses: actions/create-github-app-token@v3.4.0
         with:
-          app_id: ${{ secrets.PR_CREATOR_APP_ID }}
-          private_key: ${{ secrets.PR_CREATOR_PRIVATE_KEY }}
+          # The client ID isn't secret: it is an Actions variable, kept in
+          # .github/actions-variables.json and set by scripts/github-settings.sh.
+          client-id: ${{ vars.PR_CREATOR_CLIENT_ID }}
+          private-key: ${{ secrets.PR_CREATOR_PRIVATE_KEY }}
 
       - name: Checkout repository
         uses: actions/checkout@v6.0.2
