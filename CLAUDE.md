@@ -70,10 +70,17 @@ with their markers. When resolving such a PR:
   pre-commit hooks), see Commands
 - `scripts/flash.sh` – flashes the board with the real credentials from
   outside the repo, see Secrets; only the user runs it
-- `scripts/rulesets.sh` – exports, diffs and applies the repository rulesets
-  kept in `.github/rulesets/` (needs `gh` as a repo admin, so the user runs it;
-  it defaults to upstream, so run it with
-  `REPO=TheRealArthurDent/esp8266-ota-capable` for this repo)
+- `scripts/github-settings.sh` – exports, diffs and applies the GitHub
+  settings kept as files: the rulesets in `.github/rulesets/`,
+  `.github/repo-settings.json` (auto merge, branch cleanup, secret scanning),
+  `.github/actions-settings.json` (`GITHUB_TOKEN` defaults, PR approval by
+  Actions), `.github/pages.json` (Pages built by GitHub Actions) and, where a
+  repo has one, `.github/actions-variables.json` (Actions variables; only
+  values that aren't secret) and `.github/actions-secrets.json` (names of the
+  secrets the workflows need; checked, never written). It targets the `origin`
+  remote's repo, so downstream repos use it unchanged; it needs `gh` as a repo
+  admin, so the user runs it. Tests: `scripts/github-settings-test.sh` (fake
+  `gh`, runs in the "Guard Tests" CI job)
 - `docs/` – Doxygen config; the docs are published to GitHub Pages
 - `.github/workflows/` – CI (see below)
 
@@ -175,9 +182,10 @@ suppression check, the `guard.sh` tests).
   required checks are green. Majors, PlatformIO and the ESP8266 platform/core
   stay manual. Leave Renovate PRs alone unless asked.
 - The required checks on `main` are listed by job name in
-  `.github/rulesets/require-green-ckecks.json`. Renaming or removing a CI job
+  `.github/rulesets/require-green-checks.json`. Renaming or removing a CI job
   means updating that file in the same PR, and the user then runs
-  `scripts/rulesets.sh apply`; otherwise PRs wait forever for the old check.
+  `scripts/github-settings.sh apply`; otherwise PRs wait forever for the old
+  check.
 - Work test-driven where it's feasible, and say why when it isn't. Logic that
   doesn't touch hardware (like `Metronome`) belongs under unit tests.
 - YAML files use the `.yaml` extension, not `.yml`.

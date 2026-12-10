@@ -38,6 +38,10 @@ jobs:
         shell: bash
         run: bash .claude/hooks/guard-test.sh
 
+      - name: Run the github-settings.sh tests
+        shell: bash
+        run: bash scripts/github-settings-test.sh
+
   nolint:
     name: NOLINT Check
     runs-on: ubuntu-latest

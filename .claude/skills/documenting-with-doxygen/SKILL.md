@@ -19,7 +19,7 @@ into plain text. So run Doxygen yourself and look at the result.
 | --- | --- |
 | `docs/Doxygen` | the Doxyfile: `PROJECT_NAME`, `INPUT` (`src include docs`), `INCLUDE_PATH`, `OUTPUT_DIRECTORY` (`docs/generated`), `GENERATE_LATEX = NO`, `WARN_NO_PARAMDOC = YES`, `WARN_AS_ERROR = FAIL_ON_WARNINGS` |
 | `docs/mainpage.dox` | the start page (`\mainpage`) |
-| `.github/workflows/github-pages.yaml` | `mattnotmitt/doxygen-action` runs Doxygen on every PR and push and fails the job on a warning; on `main`, `peaceiris/actions-gh-pages` pushes `docs/generated/html` to the `gh-pages` branch |
+| `.github/workflows/github-pages.yaml` | `mattnotmitt/doxygen-action` runs Doxygen on every PR and push and fails the job on a warning; on `main`, `actions/upload-pages-artifact` uploads `docs/generated/html` and the job `deploy` publishes it with `actions/deploy-pages` (Pages source "GitHub Actions", `.github/pages.json`; no `gh-pages` branch) |
 
 Everything else is a Doxygen default. The ones that matter here:
 
