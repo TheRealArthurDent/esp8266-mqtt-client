@@ -60,6 +60,10 @@ build()
   local cflags="-I${repo}/include -DDEBUG -DMONITOR_SPEED=115200"
   cflags+=" -DSECRET_HOSTNAME=\\\"emulated-host\\\" -DSECRET_WIFI_SSID=\\\"emulated-ssid\\\" -DSECRET_WIFI_PASS=\\\"emulated-pass\\\""
   cflags+=" -DSECRET_OTA_PORT=8266 -DSECRET_OTA_PASSWORD=\\\"emulated-ota-pass\\\""
+  # MQTT: fakes for AsyncMqttClient and Ticker, see fakes/.
+  cflags=" -I${repo}/test-sil/fakes ${cflags}"
+  cflags+=" -DSECRET_MQTT_HOST=\\\"emulated-broker\\\" -DSECRET_MQTT_PORT=1883"
+  cflags+=" -DSECRET_MQTT_USER=\\\"emulated-mqtt-user\\\" -DSECRET_MQTT_PASSWD=\\\"emulated-mqtt-pass\\\""
   cflags+=" -fsanitize=address -fno-omit-frame-pointer"
   if printf '#include <cstring>\nint main(){char a[4]{}; return strlcpy(a, "x", sizeof(a)) + strlcat(a, "y", sizeof(a));}\n' |
     g++ -x c++ - -o /dev/null 2>/dev/null; then
@@ -196,7 +200,7 @@ scenario_wifi_events()
   # localIP() is the host's own address in the emulation.
   expect_line "IP address: " 2
   expect_line "Disconnected from WiFi" 1
-  # OtaHandler is the only dependent and logs every transition.
+  # OtaHandler logs every transition.
   expect_line "OtaHandler connected!" 2
   expect_line "OtaHandler disconnected." 1
   # ArduinoOTA is started once and keeps running across reconnects. loop()
@@ -253,7 +257,19 @@ scenario_ota_survives_reconnect()
   expect_line "Loop ended at:" 2
 }
 
-all_scenarios=(boots waits_for_wifi wifi_events fails_to_connect repeated_disconnects ota_waits_for_wifi ota_survives_reconnect)
+scenario_mqtt_connects_on_wifi()
+{
+  # MqttClient is set up in setup() and outlives it: it connects to the broker
+  # on every got_ip (fakes/AsyncMqttClient.hpp only logs that).
+  run_firmware mqtt_connects_on_wifi 4 "got_ip@500,disconnected@1500,got_ip@2500"
+  expect_running
+  expect_line "[fake MQTT] will on subscribers/emulated-host/connection-status" 1
+  expect_line "[fake MQTT] server emulated-broker:1883" 1
+  expect_line "Connecting to MQTT broker..." 2
+  expect_line "[fake MQTT] connect" 2
+}
+
+all_scenarios=(boots waits_for_wifi wifi_events fails_to_connect repeated_disconnects ota_waits_for_wifi ota_survives_reconnect mqtt_connects_on_wifi)
 
 # Scenarios that fail on main because of a known bug. They must keep failing
 # until it's fixed; then remove them here.

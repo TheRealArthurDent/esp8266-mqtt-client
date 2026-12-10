@@ -34,15 +34,12 @@ jobs:
           platforms: |
             - name: esp8266:esp8266
               source-url: https://arduino.esp8266.com/stable/package_esp8266com_index.json
-<<<<<<< HEAD
-          libraries:  |
-            - source-url: https://github.com/marvinroger/async-mqtt-client/archive/master.zip
-            - source-url: https://github.com/me-no-dev/ESPAsyncTCP/archive/master.zip
-=======
               # The core PlatformIO builds with (framework-arduinoespressif8266 3.30102.0).
               # renovate: datasource=github-tags depName=esp8266/Arduino
               version: 3.1.2
->>>>>>> upstream/main
+          libraries: |
+            - source-url: https://github.com/marvinroger/async-mqtt-client/archive/master.zip
+            - source-url: https://github.com/me-no-dev/ESPAsyncTCP/archive/master.zip
           sketch-paths: |
             - ./esp8266-mqtt-client
           cli-compile-flags: |

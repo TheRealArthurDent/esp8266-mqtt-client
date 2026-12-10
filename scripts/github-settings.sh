@@ -10,8 +10,6 @@
 #                                  `PUT .../actions/permissions/workflow`
 #   .github/pages.json             the GitHub Pages source, in the format of
 #                                  `POST|PUT .../pages`
-<<<<<<< HEAD
-=======
 #   .github/actions-variables.json Actions variables (`vars.<NAME>`), as
 #                                  {"NAME": "value"}; only for values that
 #                                  aren't secret, secrets stay in the UI
@@ -19,7 +17,6 @@
 #                                  need, as ["NAME", ...]; diff and apply only
 #                                  check that they are set, values never leave
 #                                  the UI
->>>>>>> upstream/main
 #
 #   scripts/github-settings.sh export [--force]  # write the live settings to the files
 #   scripts/github-settings.sh diff              # show how the files differ from GitHub
@@ -42,11 +39,8 @@ RULESETS_DIR="$ROOT/.github/rulesets"
 SETTINGS_FILE="$ROOT/.github/repo-settings.json"
 ACTIONS_FILE="$ROOT/.github/actions-settings.json"
 PAGES_FILE="$ROOT/.github/pages.json"
-<<<<<<< HEAD
-=======
 VARIABLES_FILE="$ROOT/.github/actions-variables.json"
 SECRETS_FILE="$ROOT/.github/actions-secrets.json"
->>>>>>> upstream/main
 
 origin_repo() {
   git -C "$ROOT" remote get-url origin |
@@ -144,15 +138,12 @@ live_json() {
     "$ACTIONS_FILE") gh api "repos/$REPO/actions/permissions/workflow" ;;
     # 404 while Pages is off.
     "$PAGES_FILE") gh api "repos/$REPO/pages" 2>/dev/null || true ;;
-<<<<<<< HEAD
-=======
     # As {"NAME": "value"}, like the file. Variables the file doesn't list
     # are left out by pick_fields.
     "$VARIABLES_FILE")
       gh api "repos/$REPO/actions/variables?per_page=30" --paginate \
         --jq '.variables | map({(.name): .value}) | add // {}' | jq -s 'add // {}'
       ;;
->>>>>>> upstream/main
   esac
 }
 
@@ -190,8 +181,6 @@ json_apply() {
         gh api --method POST "repos/$REPO/pages" --input "$file" >/dev/null
       fi
       ;;
-<<<<<<< HEAD
-=======
     "$VARIABLES_FILE")
       local live name
       live="$(live_json "$file")"
@@ -205,14 +194,10 @@ json_apply() {
         fi
       done
       ;;
->>>>>>> upstream/main
   esac
   echo "update ${file#"$ROOT/"}"
 }
 
-<<<<<<< HEAD
-JSON_FILES=("$SETTINGS_FILE" "$ACTIONS_FILE" "$PAGES_FILE")
-=======
 JSON_FILES=("$SETTINGS_FILE" "$ACTIONS_FILE" "$PAGES_FILE" "$VARIABLES_FILE")
 
 # --- Actions secrets (checked, never written) ------------------------------
@@ -229,7 +214,6 @@ secrets_check() {
   done
   return "$missing"
 }
->>>>>>> upstream/main
 
 # --- commands ---------------------------------------------------------------
 
@@ -239,10 +223,7 @@ cmd_diff() {
   for file in "${JSON_FILES[@]}"; do
     json_diff "$file" || changed=1
   done
-<<<<<<< HEAD
-=======
   secrets_check || changed=1
->>>>>>> upstream/main
   [[ "$changed" == 0 ]] && echo "GitHub ($REPO) matches the files"
   return "$changed"
 }
@@ -257,10 +238,7 @@ case "${1:-}" in
     echo "applying to $REPO"
     rulesets_apply
     for file in "${JSON_FILES[@]}"; do json_apply "$file"; done
-<<<<<<< HEAD
-=======
     secrets_check
->>>>>>> upstream/main
     ;;
   *)
     echo "usage: $0 export [--force] | diff | apply" >&2

@@ -42,6 +42,9 @@ Needs Linux, `git`, `make` and `g++`. No PlatformIO, no board, no Docker.
   otherwise only checks between `loop()` calls.
 - Secrets are fixed dummy values (`emulated-ssid`, …); `secrets.ini` isn't
   read.
+- The emulation has no lwIP raw TCP API for ESPAsyncTCP and no `os_timer` for
+  `Ticker`, so `fakes/` replaces `AsyncMqttClient` and `Ticker`: the fake
+  client logs `[fake MQTT] ...` lines and never reaches a broker.
 
 ## Limits
 
@@ -65,3 +68,5 @@ removes it from the list.
   Passes since #163.
 - `repeated_disconnects`: repeated `disconnected` events from failed
   reconnect attempts reach each dependent once. Passes since #163.
+- `mqtt_connects_on_wifi`: `MqttClient` outlives `setup()` and connects to
+  the broker on every `got_ip`. Passes.

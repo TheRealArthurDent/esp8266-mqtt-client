@@ -1,11 +1,3 @@
 {
-<<<<<<< HEAD
-  "build_type": "legacy",
-  "source": {
-    "branch": "gh-pages",
-    "path": "/"
-  }
-=======
   "build_type": "workflow"
->>>>>>> upstream/main
 }
