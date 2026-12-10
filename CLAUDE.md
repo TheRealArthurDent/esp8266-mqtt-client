@@ -70,12 +70,6 @@ with their markers. When resolving such a PR:
   pre-commit hooks), see Commands
 - `scripts/flash.sh` – flashes the board with the real credentials from
   outside the repo, see Secrets; only the user runs it
-<<<<<<< HEAD
-- `scripts/rulesets.sh` – exports, diffs and applies the repository rulesets
-  kept in `.github/rulesets/` (needs `gh` as a repo admin, so the user runs it;
-  it defaults to upstream, so run it with
-  `REPO=TheRealArthurDent/esp8266-ota-capable` for this repo)
-=======
 - `scripts/github-settings.sh` – exports, diffs and applies the GitHub
   settings kept as files: the rulesets in `.github/rulesets/`,
   `.github/repo-settings.json` (auto merge, branch cleanup, secret scanning),
@@ -87,7 +81,6 @@ with their markers. When resolving such a PR:
   remote's repo, so downstream repos use it unchanged; it needs `gh` as a repo
   admin, so the user runs it. Tests: `scripts/github-settings-test.sh` (fake
   `gh`, runs in the "Guard Tests" CI job)
->>>>>>> upstream/main
 - `docs/` – Doxygen config; the docs are published to GitHub Pages
 - `.github/workflows/` – CI (see below)
 
