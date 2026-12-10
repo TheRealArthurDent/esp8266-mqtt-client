@@ -1,58 +1,63 @@
-# esp8266-ota-capable – an ESP8266 WiFi participant with OTA updates
+# esp8266-mqtt-client – an ESP8266 MQTT client with OTA updates
 
 A small firmware project, based on
-[esp8266-wifi-participant](https://github.com/TheRealArthurDent/esp8266-wifi-participant)
-(the "upstream"), that makes an ESP8266 (NodeMCU v2) a participant in a WiFi
-network and lets it be updated over the air. It connects, keeps the
-connection, and informs registered `WifiDependent`s when the connection is
-established or lost; its only dependent, `OtaHandler`, only records that in
-its callbacks, and `loop()` calls its `handleUpload()`, which starts
-[ArduinoOTA](https://github.com/esp8266/Arduino/tree/master/libraries/ArduinoOTA)
-once connected and hands uploads to it. The LEDs show the state (ESP
-LED flashes while connecting, node LED blinks once connected). Built with
+[esp8266-ota-capable](https://github.com/TheRealArthurDent/esp8266-ota-capable)
+(the "upstream", itself based on
+[esp8266-wifi-participant](https://github.com/TheRealArthurDent/esp8266-wifi-participant)),
+that makes an ESP8266 (NodeMCU v2) a client of an MQTT broker. It connects to
+the WiFi, keeps the connection, and informs registered `WifiDependent`s when
+the connection is established or lost. It has two: upstream's `OtaHandler`,
+which `loop()` asks to start ArduinoOTA and handle uploads, and `MqttClient`,
+which connects to the broker on every established connection with
+[AsyncMqttClient](https://github.com/marvinroger/async-mqtt-client) (on top
+of ESPAsyncTCP), publishes its connection status (with a last will), subscribes
+to a test topic and echoes what it receives. The LEDs show the state (ESP LED
+flashes while connecting, node LED blinks once connected). Built with
 PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
 ## State of the repo
 
-This repo is a copy of upstream plus the OTA functionality. Almost everything
-(tooling, CI, guardrails, skills, most of `src/` and `include/`) comes from
-upstream and is changed there, not here. `loop()` blocks for a whole 5 s LED
-cycle, so `ArduinoOTA.handle()` runs only once per cycle; upstream's #190
-makes `loop()` non-blocking, and this repo gets that with an upstream merge.
+This repo is a copy of upstream plus the MQTT functionality. Almost everything
+(tooling, CI, guardrails, skills, the OTA code, most of `src/` and `include/`)
+comes from upstream (or from esp8266-wifi-participant further up) and is
+changed there, not here. `loop()` blocks for a whole 5 s LED cycle; upstream's
+non-blocking `loop()` (esp8266-wifi-participant#190) arrives with an upstream
+merge. MQTT itself is asynchronous and doesn't depend on `loop()`.
+[leakage-sensor](https://github.com/TheRealArthurDent/leakage-sensor) is
+downstream of this repo and merges its `main` on its own schedule.
 Check open issues before changing an affected area, and reference them in
 commits.
 
 ## Upstream merges
 
 The `Merge upstream` workflow (`.github/workflows/merge-upstream.yaml`) runs
-daily, merges upstream's `main` into the `merge-upstream` branch and opens a
-PR, even when the merge conflicts; the conflicting files are then committed
-with their markers. When resolving such a PR:
+daily, merges esp8266-ota-capable's `main` into the `merge-upstream` branch
+and opens a PR, even when the merge conflicts; the conflicting files are then
+committed with their markers. When resolving such a PR:
 
 - Keep this repo's own changes, take upstream's everywhere else.
 - Push a fix commit on top of the merge to `merge-upstream`; never rebase or
   force-push it.
 - This repo's own changes, where conflicts show up:
-  - `src/ota-handler.cpp`, `include/ota-handler.hpp`, and `main.cpp`
-    registering `OtaHandler` and calling its `handleUpload()` in `loop()`
-  - `DummyWifiDependent` is deleted here, with its unit test suite and its
-    `build_src_filter` entry; upstream changes to it come back as
-    modify/delete conflicts, resolve them by deleting again
-  - `platformio.ini`: the `SECRET_OTA_*` build flags and the espota upload
-    settings
-  - `secrets.ini.template`: `ota_ip`, `ota_port`, `ota_password`
-  - `include/debug.h`: `DEBUG_PRINTF`
-  - `test-sil/run.sh`: the `SECRET_OTA_*` flags, the `OtaHandler` log
-    lines the scenarios expect, the 6 s run time of `wifi_events` and
-    `repeated_disconnects` (`ArduinoOTA ready.` only shows at the end of the
-    first LED cycle), the `expect_before` helper and the `ota_*` scenarios
+  - `src/mqtt-client.cpp`, `include/mqtt-client.hpp`, and `main.cpp`
+    registering the static `MqttClient` next to `OtaHandler`
+  - `platformio.ini`: `lib_deps` with AsyncMqttClient and the
+    `SECRET_MQTT_*` build flags
+  - `secrets.ini.template`: `mqtt_host`, `mqtt_port`, `mqtt_user`,
+    `mqtt_passwd`
+  - `test-sil/`: the `SECRET_MQTT_*` flags and the `-I` for `fakes/` in
+    `run.sh`, the fakes for AsyncMqttClient and Ticker (the host emulation
+    has neither lwIP's raw TCP API nor `os_timer`), the
+    `mqtt_connects_on_wifi` scenario and its lines in `README.md`
+  - `compile-sketch.yaml`: the AsyncMqttClient and ESPAsyncTCP libraries
   - `.gitignore`, `scripts/migrate_to_ino.sh`, `compile-sketch.yaml`: the
-    sketch folder is `esp8266-ota-capable/`
-  - `README.md`, `docs/`, the `.code-workspace` file, `merge-upstream.yaml`,
-    and this `CLAUDE.md`
-- Upstream changes can break the OTA code without a conflict (a SIL scenario
-  that expects the dummies' output, a stricter Doxygen or clang-tidy config),
-  so run the commands below before pushing.
+    sketch folder is `esp8266-mqtt-client/`
+  - `README.md`, `docs/`, the `.code-workspace` file, `merge-upstream.yaml`
+    (upstream repo and the "MQTT functionality" wording), and this
+    `CLAUDE.md`
+- Upstream changes can break the MQTT code without a conflict (a SIL scenario
+  whose output changes, a stricter Doxygen or clang-tidy config), so run the
+  commands below before pushing.
 
 ## Layout
 
@@ -102,11 +107,12 @@ user explicitly asks.
 
 ## Secrets
 
-`secrets.ini` holds the hostname, WiFi SSID and WiFi password, and the OTA
-settings: the board's IP address, port and password. `platformio.ini` includes
-it and passes the values as `SECRET_HOSTNAME`, `SECRET_WIFI_SSID`,
-`SECRET_WIFI_PASS`, `SECRET_OTA_PORT` and `SECRET_OTA_PASSWORD` build flags;
-the board envs upload with `espota` to `ota_ip`, not over USB. Create it from
+`secrets.ini` holds the hostname, WiFi SSID and WiFi password, the OTA
+settings (the board's IP address, port and password) and the MQTT broker's
+host, port, user and password. `platformio.ini` includes it and passes the
+values as `SECRET_HOSTNAME`, `SECRET_WIFI_SSID`, `SECRET_WIFI_PASS`,
+`SECRET_OTA_PORT`, `SECRET_OTA_PASSWORD` and `SECRET_MQTT_*` build flags; the
+board envs upload with `espota` to `ota_ip`, not over USB. Create it from
 `secrets.ini.template` (CI does exactly that, with dummy values). `secrets.ini`
 is gitignored: never commit it, never print or read its values, and never put
 real credentials anywhere else in the repo.
@@ -115,10 +121,10 @@ The real values belong in `~/.config/esp8266-wifi-participant/secrets.ini`,
 outside the repo. `scripts/flash.sh` (run by the user) passes that file as
 `ESP8266_REAL_CONFIG`, which `extra_configs` reads after `secrets.ini`, and
 builds into `~/.cache/esp8266-wifi-participant/build`. These paths still
-carry upstream's name, because the scripts come from upstream. Never read
-those folders, never set `ESP8266_REAL_CONFIG`; on the user's machine an OS-level
-sandbox may block them anyway (README, "Keeping the WiFi credentials away
-from Claude").
+carry esp8266-wifi-participant's name, because the scripts come from
+there. Never read those folders, never set `ESP8266_REAL_CONFIG`; on the
+user's machine an OS-level sandbox may block them anyway (README, "Keeping
+the WiFi credentials away from Claude").
 
 ## Commands
 
@@ -161,7 +167,7 @@ suppression check, the `guard.sh` tests).
 
 - Commit messages: [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, `build:`,
-  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #139`).
+  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #136`).
 - Work on feature branches; `main` is the default branch and the
   `no-commit-to-branch` pre-commit hook blocks commits to it.
 - C++ formatting follows `.clang-format` (Allman braces, 2-space indent, no
@@ -261,10 +267,13 @@ there with every change to `guard.sh`.
 - Heap is small and fragments easily; avoid repeated `new`/`String` churn in
   `loop()`.
 - Objects handed to callbacks or singletons must outlive them, like the
-  `OtaHandler` singleton that `WifiConnection` keeps.
+  `OtaHandler` singleton and the static `MqttClient` in `setup()` that
+  `WifiConnection` keeps.
 - `WifiDependent` callbacks run in the SDK's system context and must return
   quickly: `OtaHandler` only sets a flag there, and `handleUpload()` in
-  `loop()` starts ArduinoOTA, once, since it survives reconnects (#139).
+  `loop()` starts ArduinoOTA, once, since it survives reconnects
+  (esp8266-ota-capable#139). `MqttClient` only starts an asynchronous
+  connect there.
 
 ## Working with the user
 
