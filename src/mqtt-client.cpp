@@ -16,7 +16,7 @@ Ticker mqttReconnectTimer;
 
 void MqttClient::init()
 {
-  connectionStatusTopic = new char[strlen(TOPIC_BASE) + strlen(SECRET_HOSTNAME) + strlen(TOPIC_CONNECTION_STATUS)];
+  connectionStatusTopic = new char[strlen(TOPIC_BASE) + strlen(SECRET_HOSTNAME) + strlen(TOPIC_CONNECTION_STATUS) + 1];
 
   strcpy(connectionStatusTopic, TOPIC_BASE);
   strcat(connectionStatusTopic, SECRET_HOSTNAME);

@@ -17,7 +17,8 @@ jobs:
         id: generate-token
         uses: actions/create-github-app-token@v3.4.0
         with:
-          # The client ID isn't secret, so it is an Actions variable.
+          # The client ID isn't secret: it is an Actions variable, kept in
+          # .github/actions-variables.json and set by scripts/github-settings.sh.
           client-id: ${{ vars.PR_CREATOR_CLIENT_ID }}
           private-key: ${{ secrets.PR_CREATOR_PRIVATE_KEY }}
 

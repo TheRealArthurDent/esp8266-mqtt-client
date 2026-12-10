@@ -1,17 +1,15 @@
 #include <Arduino.h>
 
-#include "main.hpp"
 #include "led.h"
 #include "debug.h"
 #include "wifi-connection.hpp"
 #include "ota-handler.hpp"
 #include "mqtt-client.hpp"
-#include "metronome.hpp"
+#include "led-blinker.hpp"
 
-const int LOOP_DURATION = 2000;
-const int BLINK_INTERVAL = LOOP_DURATION / 2;
+const int LOOP_DURATION = 5000;
 
-Metronome metronome(LOOP_DURATION);
+LedBlinker led_blinker(LOOP_DURATION);
 
 // cppcheck-suppress unusedFunction
 void setup()
@@ -19,33 +17,22 @@ void setup()
 
   initDebugging();
 
-  pinMode(led_built_in_ESP, OUTPUT);
-  pinMode(led_built_in_Node, OUTPUT);
-  digitalWrite(led_built_in_Node, HIGH);
-  digitalWrite(led_built_in_ESP, HIGH);
+  pinMode(LED_BUILT_IN_ESP, OUTPUT);
+  pinMode(LED_BUILT_IN_NODE, OUTPUT);
+  digitalWrite(LED_BUILT_IN_NODE, HIGH);
+  digitalWrite(LED_BUILT_IN_ESP, HIGH);
 
-  MqttClient mqttClient;
-  mqttClient.init();
+  // WifiConnection keeps these pointers, so both dependents must live as long
+  // as the program does: OtaHandler is a singleton, the MqttClient is static.
+  static MqttClient mqtt_client;
+  mqtt_client.init();
 
-  std::list<WifiDependent *> deps;
-  deps.push_back(&OtaHandler::getInstance());
-  deps.push_back(&mqttClient);
-
-  WifiConnection::getInstance().init(deps);
+  WifiConnection::getInstance().init({&OtaHandler::getInstance(), &mqtt_client});
 }
 
 // cppcheck-suppress unusedFunction
 void loop()
 {
-  blinkLed();
+  led_blinker.blink();
   OtaHandler::getInstance().handleUpload();
-}
-
-void blinkLed()
-{
-  digitalWrite(led_built_in_Node, LOW);
-  delay(BLINK_INTERVAL);
-  digitalWrite(led_built_in_Node, HIGH);
-
-  metronome.waitForNextCycle();
 }
