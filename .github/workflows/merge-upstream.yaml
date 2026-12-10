@@ -1,8 +1,9 @@
 name: Merge upstream
 
 on:
-  repository_dispatch:
-    types: push_main
+  schedule:
+    # Daily at 03:17 UTC; off the full hour, when GitHub delays scheduled runs most
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 jobs:
@@ -14,13 +15,14 @@ jobs:
     steps:
       - name: Generate token
         id: generate-token
-        uses: tibdex/github-app-token@v2.1.0
+        uses: actions/create-github-app-token@v3.4.0
         with:
-          app_id: ${{ secrets.PR_CREATOR_APP_ID }}
-          private_key: ${{ secrets.PR_CREATOR_PRIVATE_KEY }}
+          # The client ID isn't secret, so it is an Actions variable.
+          client-id: ${{ vars.PR_CREATOR_CLIENT_ID }}
+          private-key: ${{ secrets.PR_CREATOR_PRIVATE_KEY }}
 
       - name: Checkout repository
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           token: ${{ steps.generate-token.outputs.token }}
@@ -55,50 +57,78 @@ jobs:
         id: merge
         shell: bash
         run: |
-          #!/bin/bash
-
-          if ! mergeResult=$(git merge upstream/main); then
-            echo Merge failed. Most likely there have been conflicts.
-            exit 1
-          fi
-
-          echo "${mergeResult}"
-
-          if [ "${mergeResult}" == "Already up to date." ]; then
-            echo No diff, no action required. Skipping the following steps.
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+          if mergeResult=$(git merge upstream/main); then
+            echo "${mergeResult}"
+            if [ "${mergeResult}" == "Already up to date." ]; then
+              echo No diff, no action required. Skipping the following steps.
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           else
-            git remote remove upstream
-            git push --set-upstream origin +merge-upstream -v
+            echo "${mergeResult}"
+            conflicts=$(git diff --name-only --diff-filter=U)
+            if [ -z "${conflicts}" ]; then
+              echo Merge failed without conflicts.
+              exit 1
+            fi
+            echo Merge has conflicts. Committing them with conflict markers.
+            git add --all
+            git commit --no-verify --no-edit
+            {
+              echo "conflicts<<EOF"
+              echo "${conflicts}"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
           fi
+
+          git remote remove upstream
+          git push --set-upstream origin +merge-upstream -v
         env:
           GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
 
-      - name: Create Pull Request
+      - name: Create or update pull request
         if: ${{ !steps.merge.outputs.skip }}
-        id: create-pr
         shell: bash
         run: |
-          #!/bin/bash
-          echo Creating pull request.
-          pr_number=$(curl -s -L \
-            -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: token ${{ steps.generate-token.outputs.token }}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls" \
-            -d '{"title":"Merge from upstream","head":"merge-upstream","base":"main"}' | jq .number)
+          body_file=$(mktemp)
+          if [ -z "${CONFLICTS}" ]; then
+            echo "Merges \`main\` of ${UPSTREAM_REPO} into this repository." > "${body_file}"
+          else
+            {
+              echo "Merges \`main\` of ${UPSTREAM_REPO} into this repository."
+              echo
+              echo "> [!WARNING]"
+              echo "> The merge had conflicts. The merge commit contains conflict markers in:"
+              echo
+              while IFS= read -r file; do echo "- \`${file}\`"; done <<< "${CONFLICTS}"
+              echo
+              echo "Suggested prompt to have Claude resolve them:"
+              echo
+              echo '```text'
+              echo "Resolve the merge conflicts in pull request #PR_NUMBER of ${GITHUB_REPOSITORY}"
+              echo "(branch \`merge-upstream\`, a merge of \`main\` of ${UPSTREAM_REPO})."
+              echo "The merge commit contains conflict markers in these files:"
+              while IFS= read -r file; do echo "- ${file}"; done <<< "${CONFLICTS}"
+              echo "Keep this repository's own changes (the MQTT functionality) and take"
+              echo "upstream's changes everywhere else. Remove all conflict markers, make sure"
+              echo "the build and the CI checks pass, and push the result to \`merge-upstream\`."
+              echo '```'
+            } > "${body_file}"
+          fi
 
-          echo Created pull request #$pr_number. Adding reviewers.
-          curl -s -L \
-            -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: token ${{ steps.generate-token.outputs.token }}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/pulls/${pr_number}/requested_reviewers" \
-            -d '{"reviewers":["TheRealArthurDent","LunaticGardener"]}'
-
+          pr_number=$(gh pr list --head merge-upstream --base main --state open --json number --jq '.[0].number')
+          if [ -n "${pr_number}" ]; then
+            echo "Updating pull request #${pr_number}."
+          else
+            echo Creating pull request.
+            pr_url=$(gh pr create --head merge-upstream --base main --title "Merge from upstream" --body "")
+            pr_number=${pr_url##*/}
+            echo "Created pull request #${pr_number}. Adding reviewers."
+            gh pr edit "${pr_number}" --add-reviewer TheRealArthurDent,LunaticGardener
+          fi
+          sed -i "s/#PR_NUMBER/#${pr_number}/" "${body_file}"
+          gh pr edit "${pr_number}" --body-file "${body_file}"
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SSH_DEPLOY_KEY: ${{ secrets.SSH_DEPLOY_KEY }}
-          SSH_AUTH_SOCK: /tmp/ssh_agent.sock
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          CONFLICTS: ${{ steps.merge.outputs.conflicts }}
+          UPSTREAM_REPO: ${{ matrix.upstream_repo }}
