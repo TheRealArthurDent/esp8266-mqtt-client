@@ -18,24 +18,31 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
 
       - name: Prepare Arduino IDE compatibility
+        shell: bash
         run: |
           cd scripts
           sh migrate_to_ino.sh
 
       - name: Compile sketch
-        uses: arduino/compile-sketches@v1.1.2
+        uses: arduino/compile-sketches@v1.1.4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           fqbn: ${{ matrix.fqbn }}
           platforms: |
             - name: esp8266:esp8266
               source-url: https://arduino.esp8266.com/stable/package_esp8266com_index.json
+<<<<<<< HEAD
           libraries:  |
             - source-url: https://github.com/marvinroger/async-mqtt-client/archive/master.zip
             - source-url: https://github.com/me-no-dev/ESPAsyncTCP/archive/master.zip
+=======
+              # The core PlatformIO builds with (framework-arduinoespressif8266 3.30102.0).
+              # renovate: datasource=github-tags depName=esp8266/Arduino
+              version: 3.1.2
+>>>>>>> upstream/main
           sketch-paths: |
             - ./esp8266-mqtt-client
           cli-compile-flags: |

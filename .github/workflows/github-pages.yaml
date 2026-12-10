@@ -1,32 +1,58 @@
 name: 🗎 GitHub Pages
 
+# Builds the Doxygen docs on every PR and push (the job "Doxygen" is a
+# required check) and, on main, publishes them with GitHub Pages' own
+# deployment ("GitHub Actions" as the Pages source, `build_type: workflow`
+# in .github/pages.json). No gh-pages branch, and no job needs to write to
+# the repository.
 on:
   push:
     branches:
       - main
   pull_request:
 
-jobs:
-  deploy:
+permissions: {}
 
+jobs:
+  build:
+    name: Doxygen
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}
+      contents: read
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
 
       - name: Doxygen
         uses: mattnotmitt/doxygen-action@1.12.0
         with:
           doxyfile-path: 'docs/Doxygen'
 
-      - name: Deploy
-        uses: peaceiris/actions-gh-pages@v4.0.0
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5.0.0
         if: ${{ github.ref == 'refs/heads/main' }}
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./docs/generated/html
+          path: ./docs/generated/html
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    # One deployment at a time; a newer push waits instead of stopping a
+    # running deployment.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

@@ -15,24 +15,25 @@ void WifiConnection::init()
 
   WiFi.mode(WIFI_STA);
   WiFi.hostname(SECRET_HOSTNAME);
-  wifiConnectHandler = WiFi.onStationModeGotIP(onWifiConnect);
-  wifiDisconnectHandler = WiFi.onStationModeDisconnected(onWifiDisconnect);
+  wifi_connect_handler = WiFi.onStationModeGotIP(onWifiConnect);
+  wifi_disconnect_handler = WiFi.onStationModeDisconnected(onWifiDisconnect);
   connect();
 }
 
 /**
  * Initializes the controller while registering a collection of
- * \c WifiDependent s.
+ * \ref WifiDependent "WifiDependents", then connects to the WiFi.
+ *
+ * Blocks until the WiFi is connected, flashing the ESP LED meanwhile.
  *
  * \param dependents A collection of instances that depend on a WiFi
  * connection. The dependents will be informed about changes in the
- * connection's status.
+ * connection's status. They must outlive the controller, which lives
+ * until the program ends.
  */
-void WifiConnection::init(std::list<WifiDependent *> dependentsList)
+void WifiConnection::init(std::list<WifiDependent *> dependents)
 {
-  dependents.clear();
-  std::for_each(dependentsList.begin(), dependentsList.end(), [this](WifiDependent *d)
-                { dependents.push_back(d); });
+  notifier.setDependents(dependents);
 
   init();
 }
@@ -46,24 +47,7 @@ void WifiConnection::init(std::list<WifiDependent *> dependentsList)
 // cppcheck-suppress unusedFunction
 bool WifiConnection::isConnected()
 {
-  return connected;
-}
-
-void WifiConnection::setConnected(bool conn)
-{
-  connected = conn;
-}
-
-void WifiConnection::notifyDependentsConnected()
-{
-  std::for_each(dependents.begin(), dependents.end(), [](WifiDependent *d)
-                { d->onWifiConnectionEstablished(); });
-}
-
-void WifiConnection::notifyDependentsDisconnected()
-{
-  std::for_each(dependents.begin(), dependents.end(), [](WifiDependent *d)
-                { d->onWifiConnectionLost(); });
+  return notifier.isConnected();
 }
 
 void WifiConnection::connect()
@@ -73,9 +57,9 @@ void WifiConnection::connect()
 
   while (WiFi.status() != WL_CONNECTED)
   {
-    digitalWrite(led_built_in_ESP, LOW);
+    digitalWrite(LED_BUILT_IN_ESP, LOW);
     delay(FLASH_INTERVAL);
-    digitalWrite(led_built_in_ESP, HIGH);
+    digitalWrite(LED_BUILT_IN_ESP, HIGH);
     delay(FLASH_INTERVAL);
     DEBUG_PRINT(".");
   }
@@ -88,18 +72,15 @@ void WifiConnection::onWifiConnect(const WiFiEventStationModeGotIP &event)
   DEBUG_PRINT("IP address: ");
   DEBUG_PRINTLN(WiFi.localIP());
 
-  getInstance().setConnected(true);
-  getInstance().notifyDependentsConnected();
+  getInstance().notifier.connectionEstablished();
 }
 
 void WifiConnection::onWifiDisconnect(const WiFiEventStationModeDisconnected &event)
 {
-  DEBUG_PRINTLN("Disconnected from WiFi ");
-  DEBUG_PRINTLN(SECRET_WIFI_SSID);
+  DEBUG_PRINTLN("Disconnected from WiFi");
 
-  getInstance().setConnected(false);
-  getInstance().notifyDependentsDisconnected();
+  getInstance().notifier.connectionLost();
 
   // Apparently this is not even required, since ESP8266WiFiClass tries to reconnect like a mad man anyway.
-  // wifiReconnectTimer.once(2, connectToWifi);
+  // wifi_reconnect_timer.once(2, connectToWifi);
 }

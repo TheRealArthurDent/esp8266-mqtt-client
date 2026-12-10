@@ -17,7 +17,12 @@ jobs:
         id: generate-token
         uses: actions/create-github-app-token@v3.4.0
         with:
+<<<<<<< HEAD
           # The client ID isn't secret, so it is an Actions variable.
+=======
+          # The client ID isn't secret: it is an Actions variable, kept in
+          # .github/actions-variables.json and set by scripts/github-settings.sh.
+>>>>>>> upstream/main
           client-id: ${{ vars.PR_CREATOR_CLIENT_ID }}
           private-key: ${{ secrets.PR_CREATOR_PRIVATE_KEY }}
 
@@ -109,7 +114,11 @@ jobs:
               echo "(branch \`merge-upstream\`, a merge of \`main\` of ${UPSTREAM_REPO})."
               echo "The merge commit contains conflict markers in these files:"
               while IFS= read -r file; do echo "- ${file}"; done <<< "${CONFLICTS}"
+<<<<<<< HEAD
               echo "Keep this repository's own changes (the MQTT functionality) and take"
+=======
+              echo "Keep this repository's own changes (the OTA functionality) and take"
+>>>>>>> upstream/main
               echo "upstream's changes everywhere else. Remove all conflict markers, make sure"
               echo "the build and the CI checks pass, and push the result to \`merge-upstream\`."
               echo '```'

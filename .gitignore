@@ -1,5 +1,6 @@
 # IntelliJ
 .idea/
+*.iml
 
 # Platformio Default
 .pio
@@ -14,4 +15,14 @@ secrets.ini
 *secrets.h
 
 # Arduino IDE compatibility
+<<<<<<< HEAD
 esp8266-mqtt-client/
+=======
+esp8266-ota-capable/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Doxygen output, see docs/Doxygen
+docs/generated/
+>>>>>>> upstream/main

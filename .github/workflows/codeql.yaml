@@ -51,7 +51,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6.0.2
+        uses: actions/checkout@v7.0.1
 
       # Initializes the CodeQL tools for scanning.
       - name: Initialize CodeQL
@@ -77,16 +77,17 @@ jobs:
       #     ./location_of_script_within_repo/buildscript.sh
 
       - name: Copy secrets template
+        shell: bash
         run: |
           cp secrets.ini.template secrets.ini
 
       - name: Set up Python
-        uses: actions/setup-python@v6.2.0
+        uses: actions/setup-python@v7.1.0
         with:
           python-version-file: '.python-version'
 
       - name: Cache PlatformIO
-        uses: actions/cache@v5.0.4
+        uses: actions/cache@v6.1.0
         with:
           path: |
             ~/.cache/pip
@@ -95,13 +96,11 @@ jobs:
       - name: Install PlatformIO
         shell: bash
         run: |
-          #!/bin/bash
-          pip install --upgrade platformio
+          pip install -r requirements.txt
 
       - name: Run PlatformIO
         shell: bash
         run: |
-          #!/bin/bash
           pio run -e nodemcuv2 -e nodemcuv2_DEBUG
           # pio check
 
