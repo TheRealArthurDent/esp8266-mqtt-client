@@ -39,10 +39,11 @@ issues before changing an affected area, and reference them in commits.
   settings kept as files: the rulesets in `.github/rulesets/`,
   `.github/repo-settings.json` (auto merge, branch cleanup, secret scanning),
   `.github/actions-settings.json` (`GITHUB_TOKEN` defaults, PR approval by
-  Actions) and `.github/pages.json` (Pages source). It targets the `origin`
-  remote's repo, so downstream repos use it unchanged; it needs `gh` as a repo
-  admin, so the user runs it. Tests: `scripts/github-settings-test.sh` (fake
-  `gh`, runs in the "Guard Tests" CI job)
+  Actions) and `.github/pages.json` (Pages built by GitHub Actions). It
+  targets the `origin` remote's repo, so downstream repos use it unchanged;
+  it needs `gh` as a repo admin, so the user runs it. Tests:
+  `scripts/github-settings-test.sh` (fake `gh`, runs in the "Guard Tests"
+  CI job)
 - `docs/` – Doxygen config; the docs are published to GitHub Pages
 - `.github/workflows/` – CI (see below)
 
