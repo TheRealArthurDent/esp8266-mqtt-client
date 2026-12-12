@@ -33,7 +33,10 @@ commits.
 The `Merge upstream` workflow (`.github/workflows/merge-upstream.yaml`) runs
 daily, merges esp8266-ota-capable's `main` into the `merge-upstream` branch
 and opens a PR, even when the merge conflicts; the conflicting files are then
-committed with their markers. When resolving such a PR:
+committed with their markers. It rebuilds the branch from `main` on every
+run, but only while it holds nothing but its own commits: once anyone else
+has pushed to it, it is left alone until its PR is merged. When resolving
+such a PR:
 
 - Keep this repo's own changes, take upstream's everywhere else.
 - Push a fix commit on top of the merge to `merge-upstream`; never rebase or
