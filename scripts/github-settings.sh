@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Keeps the repository's GitHub settings in files (#169):
+# Keeps the repository's GitHub settings in files (#6):
 #
 #   .github/rulesets/<name>.json   one file per ruleset, in the format GitHub
 #                                  uses to export and import rulesets

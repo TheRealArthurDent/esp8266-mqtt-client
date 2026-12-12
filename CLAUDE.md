@@ -10,14 +10,21 @@ IDE.
 ## State of the repo
 
 `main` is a skeleton: the WiFi controller, the `Metronome` loop helper (with
-unit tests) and two `DummyWifiDependent`s. Work that hasn't landed yet lives in
-old open PRs, all conflicting with or lagging behind `main`:
+unit tests) and two `DummyWifiDependent`s. Work that hasn't landed yet lives on
+old branches, conflicting with or lagging behind `main`:
 
-- #29 "Main app" and #31 "Alerting" – an `App` class behind an `ArduinoCallable`
+- `main-app` and `alerting` – an `App` class behind an `ArduinoCallable`
   wrapper, and an `Alert`/`MasterCaution` system.
 
-Onboarding Claude to this repo is tracked in #137 and its sub-issues. Check open
-issues before changing an affected area, and reference them in commits.
+Check open issues before changing an affected area, and reference them in
+commits.
+
+The repo was recreated on 2026-12-12 with a cleaned history (no private e-mail
+addresses). Issues and PRs from before that live in the private
+`TheRealArthurDent/esp8266-wifi-participant-archive`; issue numbers in old
+commits, code comments and docs (`Refs #163`, …) point there, not to this
+repo. Never push from a clone made before that date: it would bring back the
+old history.
 
 ## Layout
 
@@ -123,7 +130,7 @@ suppression check, the `guard.sh` tests).
 
 - Commit messages: [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, `build:`,
-  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #138`).
+  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #5`).
 - Work on feature branches; `main` is the default branch and the
   `no-commit-to-branch` pre-commit hook blocks commits to it.
 - C++ formatting follows `.clang-format` (Allman braces, 2-space indent, no
