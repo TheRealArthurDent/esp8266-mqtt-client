@@ -33,6 +33,18 @@ repos:
     hooks:
       - id: actionlint
 
+  # Static analysis of the GitHub Actions workflows for security issues
+  # (template injection, credential persistence, excessive permissions,
+  # unpinned actions), homelab-security#10.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    # renovate: datasource=github-releases depName=zizmor packageName=zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        # Offline: the online audits need a GitHub token and network, which
+        # the sandbox and cloud sessions don't give it.
+        args: [--no-progress, --offline]
+
   - repo: https://github.com/igorshubovych/markdownlint-cli
     # renovate: datasource=github-releases depName=markdownlint packageName=igorshubovych/markdownlint-cli
     rev: v0.49.1
@@ -41,6 +53,6 @@ repos:
 
   - repo: https://github.com/gitleaks/gitleaks
     # renovate: datasource=github-releases depName=gitleaks packageName=gitleaks/gitleaks
-    rev: v8.30.1   # auf aktuellen Release pinnen
+    rev: v8.30.1
     hooks:
       - id: gitleaks

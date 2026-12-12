@@ -35,6 +35,14 @@
       ]
     }
   ],
+  "description": [
+    "Supply chain (homelab-security#10): GitHub Actions are pinned to commit SHAs with the tag as a comment, and no update is proposed before its release is 14 days old, so a hijacked release is likely noticed and pulled before it lands here. Security updates (vulnerabilityAlerts) don't wait."
+  ],
+  "extends": [
+    "helpers:pinGitHubActionDigests"
+  ],
+  "minimumReleaseAge": "14 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
   "packageRules": [
     {
       "addLabels": [

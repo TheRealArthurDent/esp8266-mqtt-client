@@ -14,6 +14,7 @@ PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
 ## State of the repo
 
+<<<<<<< HEAD
 This repo is a copy of upstream plus the OTA functionality. Almost everything
 (tooling, CI, guardrails, skills, most of `src/` and `include/`) comes from
 upstream and is changed there, not here. `loop()` blocks for a whole 5 s LED
@@ -61,6 +62,24 @@ to it, it is left alone until its PR is merged. When resolving such a PR:
 - Upstream changes can break the OTA code without a conflict (a SIL scenario
   that expects the dummies' output, a stricter Doxygen or clang-tidy config),
   so run the commands below before pushing.
+=======
+`main` is a skeleton: the WiFi controller, the `Metronome` loop helper (with
+unit tests) and two `DummyWifiDependent`s. Work that hasn't landed yet lives on
+old branches, conflicting with or lagging behind `main`:
+
+- `main-app` and `alerting` – an `App` class behind an `ArduinoCallable`
+  wrapper, and an `Alert`/`MasterCaution` system.
+
+Check open issues before changing an affected area, and reference them in
+commits.
+
+The repo was recreated on 2026-12-12 with a cleaned history (no private e-mail
+addresses). Issues and PRs from before that live in the private
+`TheRealArthurDent/esp8266-wifi-participant-archive`; issue numbers in old
+commits, code comments and docs (`Refs #163`, …) point there, not to this
+repo. Never push from a clone made before that date: it would bring back the
+old history.
+>>>>>>> upstream/main
 
 ## Layout
 
@@ -161,7 +180,8 @@ CI on every PR: PlatformIO build, `pio check` and the unit tests in both envs
 (plus a coverage report in the job summary, without a minimum),
 software-in-the-loop tests (`test-sil/run.sh`), cpp-linter (clang-format +
 clang-tidy, reports only, doesn't fail the build), Arduino IDE compile
-(`compile-sketch`) and `arduino-lint` (`check-arduino`), CodeQL, codespell,
+(`compile-sketch`) and `arduino-lint` (`check-arduino`), CodeQL (on PRs only
+when they touch code or its build, see `codeql.yaml`), codespell,
 markdownlint, reviewdog, and `guardrails.yaml` (gitleaks secret scan, the
 suppression check, the `guard.sh` tests).
 
@@ -169,7 +189,11 @@ suppression check, the `guard.sh` tests).
 
 - Commit messages: [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, `build:`,
+<<<<<<< HEAD
   `ci:`, `chore:`, `revert:`), referencing issues (`Refs #1`).
+=======
+  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #5`).
+>>>>>>> upstream/main
 - Work on feature branches; `main` is the default branch and the
   `no-commit-to-branch` pre-commit hook blocks commits to it.
 - C++ formatting follows `.clang-format` (Allman braces, 2-space indent, no
@@ -189,6 +213,13 @@ suppression check, the `guard.sh` tests).
   review) and GitHub auto-merge, enabled by Renovate, merges them once the
   required checks are green. Majors, PlatformIO and the ESP8266 platform/core
   stay manual. Leave Renovate PRs alone unless asked.
+- Supply chain (homelab-security#10): GitHub Actions are pinned to a commit
+  SHA with the tag as a comment (`uses: owner/action@<sha> # v1.2.3`), and
+  Renovate proposes no update before its release is 14 days old
+  (`minimumReleaseAge` in `renovate.json`). Every workflow sets
+  `permissions: contents: read` at the top; a job that needs more asks for
+  it at job level. `zizmor` (pre-commit) audits the workflows; suppress a
+  finding only with a targeted `# zizmor: ignore[<audit>]` and a reason.
 - The required checks on `main` are listed by job name in
   `.github/rulesets/require-green-checks.json`. Renaming or removing a CI job
   means updating that file in the same PR, and the user then runs
