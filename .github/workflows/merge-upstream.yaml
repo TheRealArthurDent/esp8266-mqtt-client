@@ -28,33 +28,67 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.generate-token.outputs.token }}
 
+      # Commits as the app's bot user, so the next step can tell this
+      # workflow's commits from everyone else's.
       - name: Configure git
         run: |
-          git config user.name "$GITHUB_ACTOR"
-          git config user.email "<>"
+          bot_name="${APP_SLUG}[bot]"
+          bot_id=$(gh api "users/${bot_name}" --jq .id)
+          bot_email="${bot_id}+${bot_name}@users.noreply.github.com"
+          git config user.name "${bot_name}"
+          git config user.email "${bot_email}"
+          echo "BOT_EMAIL=${bot_email}" >> "$GITHUB_ENV"
+        env:
+          APP_SLUG: ${{ steps.generate-token.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+
+      # Like Renovate: once anyone else has pushed to merge-upstream (a
+      # conflict resolution, a fix), the branch is theirs and is left alone
+      # until its PR is merged or the branch is deleted. Commits with an empty
+      # e-mail address come from earlier versions of this workflow.
+      - name: Check for changes by others
+        id: touched
+        shell: bash
+        run: |
+          if ! git rev-parse --verify --quiet origin/merge-upstream >/dev/null; then
+            echo "No merge-upstream branch yet."
+            exit 0
+          fi
+          foreign=$(git log --format='%ce%x09%h %an: %s' origin/main..origin/merge-upstream |
+            awk -F '\t' -v bot="${BOT_EMAIL}" '$1 != bot && $1 != "" { print $2 }')
+          if [ -n "${foreign}" ]; then
+            echo "::notice::merge-upstream has commits by others, leaving it alone until its PR is merged."
+            echo "${foreign}"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Create branch
+        if: ${{ !steps.touched.outputs.skip }}
         run: |
           git checkout -b merge-upstream --
 
       - name: Add remote
+        if: ${{ !steps.touched.outputs.skip }}
         run: |
           git remote add upstream https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github.com/${{ matrix.upstream_repo }}.git
           git remote set-url origin https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github.com/TheRealArthurDent/esp8266-ota-capable.git
 
       - name: Set github url and credentials
+        if: ${{ !steps.touched.outputs.skip }}
         run: |
           /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf ssh://git@github
           /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf https://github
           /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf git@github
 
       - name: Fetch upstream
+        if: ${{ !steps.touched.outputs.skip }}
         run: |
           git fetch upstream
         env:
           GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
 
       - name: Merge upstream
+        if: ${{ !steps.touched.outputs.skip }}
         id: merge
         shell: bash
         run: |
@@ -88,7 +122,7 @@ jobs:
           GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
 
       - name: Create or update pull request
-        if: ${{ !steps.merge.outputs.skip }}
+        if: ${{ !steps.touched.outputs.skip && !steps.merge.outputs.skip }}
         shell: bash
         run: |
           body_file=$(mktemp)
