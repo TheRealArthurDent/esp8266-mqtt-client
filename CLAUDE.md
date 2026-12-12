@@ -122,7 +122,8 @@ CI on every PR: PlatformIO build, `pio check` and the unit tests in both envs
 (plus a coverage report in the job summary, without a minimum),
 software-in-the-loop tests (`test-sil/run.sh`), cpp-linter (clang-format +
 clang-tidy, reports only, doesn't fail the build), Arduino IDE compile
-(`compile-sketch`) and `arduino-lint` (`check-arduino`), CodeQL, codespell,
+(`compile-sketch`) and `arduino-lint` (`check-arduino`), CodeQL (on PRs only
+when they touch code or its build, see `codeql.yaml`), codespell,
 markdownlint, reviewdog, and `guardrails.yaml` (gitleaks secret scan, the
 suppression check, the `guard.sh` tests).
 
