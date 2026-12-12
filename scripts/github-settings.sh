@@ -136,8 +136,12 @@ live_json() {
   case "$1" in
     "$SETTINGS_FILE") gh api "repos/$REPO" ;;
     "$ACTIONS_FILE") gh api "repos/$REPO/actions/permissions/workflow" ;;
-    # 404 while Pages is off.
-    "$PAGES_FILE") gh api "repos/$REPO/pages" 2>/dev/null || true ;;
+    # 404 while Pages is off: then print nothing. gh prints the error body
+    # on stdout too, so the exit code decides, not the output.
+    "$PAGES_FILE")
+      local pages
+      if pages="$(gh api "repos/$REPO/pages" 2>/dev/null)"; then echo "$pages"; fi
+      ;;
     # As {"NAME": "value"}, like the file. Variables the file doesn't list
     # are left out by pick_fields.
     "$VARIABLES_FILE")
