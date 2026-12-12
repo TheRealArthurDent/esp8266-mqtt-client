@@ -151,6 +151,13 @@ suppression check, the `guard.sh` tests).
   review) and GitHub auto-merge, enabled by Renovate, merges them once the
   required checks are green. Majors, PlatformIO and the ESP8266 platform/core
   stay manual. Leave Renovate PRs alone unless asked.
+- Supply chain (homelab-security#10): GitHub Actions are pinned to a commit
+  SHA with the tag as a comment (`uses: owner/action@<sha> # v1.2.3`), and
+  Renovate proposes no update before its release is 14 days old
+  (`minimumReleaseAge` in `renovate.json`). Every workflow sets
+  `permissions: contents: read` at the top; a job that needs more asks for
+  it at job level. `zizmor` (pre-commit) audits the workflows; suppress a
+  finding only with a targeted `# zizmor: ignore[<audit>]` and a reason.
 - The required checks on `main` are listed by job name in
   `.github/rulesets/require-green-checks.json`. Renaming or removing a CI job
   means updating that file in the same PR, and the user then runs

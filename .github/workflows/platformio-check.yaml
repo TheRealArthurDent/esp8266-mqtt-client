@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   PIP_CACHE_FOLDER: ~/.cache/pip
   PLATFORMIO_CACHE_FOLDER: ~/.platformio/.cache
@@ -14,11 +17,17 @@ env:
 jobs:
   build:
     name: PlatformIO Check
+    # Deletes outdated cache entries before saving the new ones.
+    permissions:
+      contents: read
+      actions: write
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Copy secrets template
         shell: bash
@@ -26,7 +35,7 @@ jobs:
           cp secrets.ini.template secrets.ini
 
       - name: Set up Python
-        uses: actions/setup-python@v7.1.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version-file: '.python-version'
 
@@ -40,7 +49,7 @@ jobs:
 
       - name: Restore Cache PIP
         id: cache-restore-pip
-        uses: actions/cache/restore@v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: |
             ${{ env.PIP_CACHE_FOLDER }}
@@ -48,7 +57,7 @@ jobs:
 
       - name: Restore Cache PlatformIO
         id: cache-restore-platformio
-        uses: actions/cache/restore@v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: |
             ${{ env.PLATFORMIO_CACHE_FOLDER }}
@@ -89,7 +98,7 @@ jobs:
             cacheSizePip=$(du -s ${{ env.PIP_CACHE_FOLDER }} | awk '{print $1}')
           fi
           cacheUpdatePip=false
-          if [ "$cacheSizePip" != "${{ steps.cache-sizes.outputs.pip }}" ]; then
+          if [ "$cacheSizePip" != "${OLD_SIZE_PIP}" ]; then
             cacheUpdatePip=true
           fi
 
@@ -98,14 +107,17 @@ jobs:
             cacheSizePlatformio=$(du -s ${{ env.PLATFORMIO_CACHE_FOLDER }} | awk '{print $1}')
           fi
           cacheUpdatePlatformio=false
-          if [ "$cacheSizePlatformio" != "${{ steps.cache-sizes.outputs.platformio }}" ]; then
+          if [ "$cacheSizePlatformio" != "${OLD_SIZE_PLATFORMIO}" ]; then
             cacheUpdatePlatformio=true
           fi
-          echo "Update pip cache: ${cacheUpdatePip} - old size: ${{ steps.cache-sizes.outputs.pip }}, new size: ${cacheSizePip}"
-          echo "Update platformio cache: ${cacheUpdatePlatformio} - old size: ${{ steps.cache-sizes.outputs.platformio }}, new size: ${cacheSizePlatformio}"
+          echo "Update pip cache: ${cacheUpdatePip} - old size: ${OLD_SIZE_PIP}, new size: ${cacheSizePip}"
+          echo "Update platformio cache: ${cacheUpdatePlatformio} - old size: ${OLD_SIZE_PLATFORMIO}, new size: ${cacheSizePlatformio}"
 
           echo "pip=$cacheUpdatePip" >> "$GITHUB_OUTPUT"
           echo "platformio=$cacheUpdatePlatformio" >> "$GITHUB_OUTPUT"
+        env:
+          OLD_SIZE_PIP: ${{ steps.cache-sizes.outputs.pip }}
+          OLD_SIZE_PLATFORMIO: ${{ steps.cache-sizes.outputs.platformio }}
 
       # overwrite cache key: delete previous and save current
       - name: Delete Previous Cache Pip
@@ -113,9 +125,9 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          gh extension install actions/gh-actions-cache
-          gh actions-cache delete "${{ steps.cache-keys.outputs.pip }}" --confirm
+          gh cache delete "${CACHE_KEY}" --repo "${GITHUB_REPOSITORY}"
         env:
+          CACHE_KEY: ${{ steps.cache-keys.outputs.pip }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Delete Previous Cache Platformio
@@ -123,14 +135,14 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          gh extension install actions/gh-actions-cache
-          gh actions-cache delete "${{ steps.cache-keys.outputs.platformio }}" --confirm
+          gh cache delete "${CACHE_KEY}" --repo "${GITHUB_REPOSITORY}"
         env:
+          CACHE_KEY: ${{ steps.cache-keys.outputs.platformio }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Save Cache Pip
         if: ${{ steps.cache-updates.outputs.pip == 'true' }}
-        uses: actions/cache/save@v6.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: |
             ${{ env.PIP_CACHE_FOLDER }}
@@ -138,7 +150,7 @@ jobs:
 
       - name: Save Cache Platformio
         if: ${{ steps.cache-updates.outputs.platformio  == 'true' }}
-        uses: actions/cache/save@v6.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: |
             ${{ env.PLATFORMIO_CACHE_FOLDER }}
