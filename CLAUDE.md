@@ -30,9 +30,9 @@ commits.
 
 The repo was recreated on 2026-12-12 with a cleaned history (no private e-mail
 addresses). Issues and PRs from before that live in the private
-`TheRealArthurDent/esp8266-mqtt-client-archive`; old numbers in commit messages, comments and
-docs point there. Never push from a clone made before that date: it would
-bring back the old history.
+`TheRealArthurDent/esp8266-mqtt-client-archive`; old numbers in commit messages,
+comments and docs point there. Never push from a clone made before that date: it
+would bring back the old history.
 
 ## Upstream merges
 
