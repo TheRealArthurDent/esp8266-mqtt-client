@@ -1,4 +1,4 @@
-name: 🗎 GitHub Pages
+name: 📚 GitHub Pages
 
 # Builds the Doxygen docs on every PR and push (the job "Doxygen" is a
 # required check) and, on main, publishes them with GitHub Pages' own
