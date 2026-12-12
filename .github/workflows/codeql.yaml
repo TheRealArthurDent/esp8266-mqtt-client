@@ -19,6 +19,19 @@ on:
     # The branches below must be a subset of the branches above
     branches:
       - main
+    # Only analyze PRs that touch what the CodeQL build compiles or how it is
+    # built. Pushes to main, the schedule and manual runs stay unfiltered, as
+    # in GitHub's code scanning docs, so main keeps a complete analysis. Not a
+    # required check, so a skipped run doesn't block a PR.
+    paths:
+      - 'src/**'
+      - 'include/**'
+      - 'lib/**'
+      - 'platformio.ini'
+      - 'secrets.ini.template'
+      - 'requirements.txt'
+      - '.python-version'
+      - '.github/workflows/codeql.yaml'
   schedule:
     - cron: '19 2 * * 5'
   workflow_dispatch:
