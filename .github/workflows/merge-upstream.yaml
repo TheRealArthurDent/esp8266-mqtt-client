@@ -1,10 +1,14 @@
-name: Merge upstream
+name: 🔀 Merge upstream
 
 on:
   schedule:
     # Daily at 03:17 UTC; off the full hour, when GitHub delays scheduled runs most
     - cron: '17 3 * * *'
   workflow_dispatch:
+
+# Everything that writes uses the GitHub App's token, not GITHUB_TOKEN.
+permissions:
+  contents: read
 
 jobs:
   merge-upstream:
@@ -15,15 +19,21 @@ jobs:
     steps:
       - name: Generate token
         id: generate-token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
           # The client ID isn't secret: it is an Actions variable, kept in
           # .github/actions-variables.json and set by scripts/github-settings.sh.
           client-id: ${{ vars.PR_CREATOR_CLIENT_ID }}
           private-key: ${{ secrets.PR_CREATOR_PRIVATE_KEY }}
+          # Only what the job needs: push the branch (workflows, since upstream
+          # changes them too) and open, edit and assign the PR.
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
 
       - name: Checkout repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        # zizmor: ignore[artipacked] the push below needs the app token in the git config; this job uploads no artifacts.
         with:
           fetch-depth: 0
           token: ${{ steps.generate-token.outputs.token }}
@@ -67,25 +77,19 @@ jobs:
         run: |
           git checkout -b merge-upstream --
 
+      # Upstream is public, so it needs no token. Pushes to origin use the app
+      # token that actions/checkout keeps in the repository's git config.
       - name: Add remote
         if: ${{ !steps.touched.outputs.skip }}
         run: |
-          git remote add upstream https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github.com/${{ matrix.upstream_repo }}.git
-          git remote set-url origin https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github.com/TheRealArthurDent/esp8266-mqtt-client.git
-
-      - name: Set github url and credentials
-        if: ${{ !steps.touched.outputs.skip }}
-        run: |
-          /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf ssh://git@github
-          /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf https://github
-          /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf git@github
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+        env:
+          UPSTREAM_REPO: ${{ matrix.upstream_repo }}
 
       - name: Fetch upstream
         if: ${{ !steps.touched.outputs.skip }}
         run: |
           git fetch upstream
-        env:
-          GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
 
       - name: Merge upstream
         if: ${{ !steps.touched.outputs.skip }}
@@ -118,8 +122,6 @@ jobs:
 
           git remote remove upstream
           git push --set-upstream origin +merge-upstream -v
-        env:
-          GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
 
       - name: Create or update pull request
         if: ${{ !steps.touched.outputs.skip && !steps.merge.outputs.skip }}

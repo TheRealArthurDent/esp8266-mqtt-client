@@ -11,6 +11,7 @@ name: ✅ Approve Renovate
 # Needs "Allow GitHub Actions to create and approve pull requests" in the
 # repository's Actions settings.
 on:
+  # zizmor: ignore[dangerous-triggers] the job checks out and runs nothing from the PR, see above.
   pull_request_target:
     types:
       - opened
@@ -26,11 +27,13 @@ concurrency:
 jobs:
   approve:
     name: Approve Renovate automerge PR
-    # Renovate runs as the P4ranoidAndroid account. The event's sender must be
-    # Renovate too: a push or label by anyone else gets no approval.
+    # Renovate runs as the smarthome-renovate GitHub App. The event's sender
+    # must be Renovate too: a push or label by anyone else gets no approval.
+    # Logins ending in [bot] belong to GitHub Apps and can't be registered by
+    # users.
     if: >-
-      github.event.sender.login == 'P4ranoidAndroid' &&
-      github.event.pull_request.user.login == 'P4ranoidAndroid' &&
+      github.event.sender.login == 'smarthome-renovate[bot]' &&
+      github.event.pull_request.user.login == 'smarthome-renovate[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'renovate/') &&
       contains(github.event.pull_request.labels.*.name, 'auto-merge')

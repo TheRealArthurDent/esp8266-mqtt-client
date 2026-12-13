@@ -60,7 +60,12 @@ echo "$method ${path%%\?*}" >>"$API/log"
 key="$(sed -E 's#\?.*##; s#^repos/[^/]+/[^/]+/?##; s#/#_#g' <<<"$path")"
 [[ -z "$key" ]] && key=repo
 [[ "$key" == actions_permissions_workflow ]] && key=workflow
-if [[ ! -e "$API/$key" ]]; then echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi
+# Like the real gh, a 404 prints the error body on stdout and a message on stderr.
+if [[ ! -e "$API/$key" ]]; then
+  echo '{"message":"Not Found","status":"404"}'
+  echo "gh: Not Found (HTTP 404)" >&2
+  exit 1
+fi
 if [[ -n "$jq" ]]; then jq -r "$jq" "$API/$key"; else cat "$API/$key"; fi
 EOF
   chmod +x "$WORK/bin/gh"
