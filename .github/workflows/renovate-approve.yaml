@@ -11,6 +11,7 @@ name: ✅ Approve Renovate
 # Needs "Allow GitHub Actions to create and approve pull requests" in the
 # repository's Actions settings.
 on:
+  # zizmor: ignore[dangerous-triggers] the job checks out and runs nothing from the PR, see above.
   pull_request_target:
     types:
       - opened
