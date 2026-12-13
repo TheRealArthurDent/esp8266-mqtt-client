@@ -82,21 +82,9 @@ jobs:
       - name: Add remote
         if: ${{ !steps.touched.outputs.skip }}
         run: |
-<<<<<<< HEAD
-          git remote add upstream https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github.com/${{ matrix.upstream_repo }}.git
-          git remote set-url origin https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github.com/TheRealArthurDent/esp8266-mqtt-client.git
-
-      - name: Set github url and credentials
-        if: ${{ !steps.touched.outputs.skip }}
-        run: |
-          /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf ssh://git@github
-          /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf https://github
-          /usr/bin/git config --global --add url."https://${{ steps.generate-token.outputs.token }}:x-oauth-basic@github".insteadOf git@github
-=======
           git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
         env:
           UPSTREAM_REPO: ${{ matrix.upstream_repo }}
->>>>>>> upstream/main
 
       - name: Fetch upstream
         if: ${{ !steps.touched.outputs.skip }}

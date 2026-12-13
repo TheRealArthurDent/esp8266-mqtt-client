@@ -17,7 +17,6 @@ PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
 ## State of the repo
 
-<<<<<<< HEAD
 This repo is a copy of upstream plus the MQTT functionality. Almost everything
 (tooling, CI, guardrails, skills, the OTA code, most of `src/` and `include/`)
 comes from upstream (or from esp8266-wifi-participant further up) and is
@@ -26,23 +25,12 @@ non-blocking `loop()` (esp8266-wifi-participant#5) arrives with an upstream
 merge. MQTT itself is asynchronous and doesn't depend on `loop()`.
 [leakage-sensor](https://github.com/TheRealArthurDent/leakage-sensor) is
 downstream of this repo and merges its `main` on its own schedule.
-=======
-This repo is a copy of upstream plus the OTA functionality. Almost everything
-(tooling, CI, guardrails, skills, most of `src/` and `include/`) comes from
-upstream and is changed there, not here. `loop()` blocks for a whole 5 s LED
-cycle, so `ArduinoOTA.handle()` runs only once per cycle; upstream's #5
-makes `loop()` non-blocking, and this repo gets that with an upstream merge.
->>>>>>> upstream/main
 Check open issues before changing an affected area, and reference them in
 commits.
 
 The repo was recreated on 2026-12-12 with a cleaned history (no private e-mail
 addresses). Issues and PRs from before that live in the private
-<<<<<<< HEAD
 `TheRealArthurDent/esp8266-mqtt-client-archive`; old numbers in commit messages,
-=======
-`TheRealArthurDent/esp8266-ota-capable-archive`; old numbers in commit messages,
->>>>>>> upstream/main
 comments and docs point there. Never push from a clone made before that date: it
 would bring back the old history.
 
@@ -204,7 +192,7 @@ suppression check, the `guard.sh` tests).
   `\c`), as the existing headers do.
 - Dependencies (GitHub Actions, Python packages, pre-commit hooks) are pinned
   and updated by Renovate; keep them pinned. Renovate runs as the
-  `P4ranoidAndroid` account. Its minor/patch/pin/digest PRs carry the
+  `smarthome-renovate[bot]` GitHub App. Its minor/patch/pin/digest PRs carry the
   `auto-merge` label: `renovate-approve.yaml` approves them (`main` requires a
   review) and GitHub auto-merge, enabled by Renovate, merges them once the
   required checks are green. Majors, PlatformIO and the ESP8266 platform/core
@@ -301,12 +289,8 @@ there with every change to `guard.sh`.
 - `WifiDependent` callbacks run in the SDK's system context and must return
   quickly: `OtaHandler` only sets a flag there, and `handleUpload()` in
   `loop()` starts ArduinoOTA, once, since it survives reconnects
-<<<<<<< HEAD
   (esp8266-ota-capable-archive#139). `MqttClient` only starts an asynchronous
   connect there.
-=======
-  (esp8266-ota-capable-archive#139).
->>>>>>> upstream/main
 
 ## Working with the user
 
