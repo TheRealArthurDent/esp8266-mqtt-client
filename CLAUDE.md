@@ -161,7 +161,8 @@ CI on every PR: PlatformIO build, `pio check` and the unit tests in both envs
 (plus a coverage report in the job summary, without a minimum),
 software-in-the-loop tests (`test-sil/run.sh`), cpp-linter (clang-format +
 clang-tidy, reports only, doesn't fail the build), Arduino IDE compile
-(`compile-sketch`) and `arduino-lint` (`check-arduino`), CodeQL, codespell,
+(`compile-sketch`) and `arduino-lint` (`check-arduino`), CodeQL (on PRs only
+when they touch code or its build, see `codeql.yaml`), codespell,
 markdownlint, reviewdog, and `guardrails.yaml` (gitleaks secret scan, the
 suppression check, the `guard.sh` tests).
 
@@ -189,6 +190,13 @@ suppression check, the `guard.sh` tests).
   review) and GitHub auto-merge, enabled by Renovate, merges them once the
   required checks are green. Majors, PlatformIO and the ESP8266 platform/core
   stay manual. Leave Renovate PRs alone unless asked.
+- Supply chain (homelab-security#10): GitHub Actions are pinned to a commit
+  SHA with the tag as a comment (`uses: owner/action@<sha> # v1.2.3`), and
+  Renovate proposes no update before its release is 14 days old
+  (`minimumReleaseAge` in `renovate.json`). Every workflow sets
+  `permissions: contents: read` at the top; a job that needs more asks for
+  it at job level. `zizmor` (pre-commit) audits the workflows; suppress a
+  finding only with a targeted `# zizmor: ignore[<audit>]` and a reason.
 - The required checks on `main` are listed by job name in
   `.github/rulesets/require-green-checks.json`. Renaming or removing a CI job
   means updating that file in the same PR, and the user then runs

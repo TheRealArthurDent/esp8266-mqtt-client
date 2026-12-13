@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   compile-sketch:
     name: ${{ matrix.fqbn }}
@@ -18,7 +21,9 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Prepare Arduino IDE compatibility
         shell: bash
@@ -27,7 +32,7 @@ jobs:
           sh migrate_to_ino.sh
 
       - name: Compile sketch
-        uses: arduino/compile-sketches@v1.1.4
+        uses: arduino/compile-sketches@3f3921bad94c706a153e6d7294445b49d7f76a63  # v1.1.4
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           fqbn: ${{ matrix.fqbn }}
