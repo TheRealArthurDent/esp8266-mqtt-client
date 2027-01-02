@@ -30,19 +30,19 @@ jobs:
           ignore: mosquitto
 
       - name: Action lint
-        uses: reviewdog/action-actionlint@ae857e78c1b42b3d0a49637181b09d3d56d402b4  # v1.84.1
+        uses: reviewdog/action-actionlint@baca625080939c679f32b67cc19d618524b0adc2  # v1.85.2
         with:
           reporter: github-pr-review
           fail_on_error: true
 
       - name: YAML lint
-        uses: reviewdog/action-yamllint@020fba38ce9fed550c704d933aeeb7d6360f7d47  # v1.26.0
+        uses: reviewdog/action-yamllint@c2f70e76ff679ce6e071b134b5f4979678951fad  # v1.26.3
         with:
           reporter: github-pr-review
           fail_on_error: true
 
       - name: Markdown lint
-        uses: reviewdog/action-markdownlint@16a84e29a125f2c98b1ce4bd8436ff8ffdd9da1c  # v0.34.1
+        uses: reviewdog/action-markdownlint@75adfd11b700cea77130d08584e2706152ab28fd  # v0.34.2
         with:
           reporter: github-pr-review
           fail_on_error: true
